@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android platform 37
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          CMD="$(ls -d "$SDK"/cmdline-tools/*/bin | sort -V | tail -n1)"
+          yes | "$CMD/sdkmanager" --licenses >/dev/null || true
+          "$CMD/sdkmanager" --install "platforms;android-37.0" "build-tools;36.1.0" \
+            || "$CMD/sdkmanager" --install "platforms;android-37" "build-tools;36.1.0" \
+            || true
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: chmod +x ./gradlew
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CtsHandleLongPress-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
