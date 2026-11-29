@@ -1,0 +1,2 @@
+-keep class com.example.ctshandle.** { *; }
+-dontwarn io.github.libxposed.**

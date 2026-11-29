@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">핸들 길게 누르기 서클투서치</string>
+    <string name="module_description">제스처바(핸들)를 길게 누르면 서클투서치만 실행합니다. 제미나이/OEM 식별은 실행하지 않습니다.</string>
+</resources>
