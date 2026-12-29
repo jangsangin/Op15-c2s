@@ -1258,6 +1258,7 @@ internal object NativeSystemUiGlass {
      */
     fun onScrimDraw(view: View, canvas: Canvas, drawOriginal: (Canvas) -> Unit): Boolean {
         val isFront = view === scrimFrontViewRef?.get()
+        if (!isFront && view !== scrimBehindViewRef?.get()) adoptVisibleScrim(view)
         val isBehind = !isFront && view === scrimBehindViewRef?.get()
         if (!isFront && !isBehind) return false
         val blurAmount = if (isFront) frontScrimBlurAmount else scrimBlurAmount
@@ -1309,9 +1310,63 @@ internal object NativeSystemUiGlass {
         if (isFront) {
             frontScrimBackdropReady = node.hasDisplayList()
         } else {
+            val restored = !scrimBackdropReady && node.hasDisplayList()
             scrimBackdropReady = node.hasDisplayList()
+            // Tiles that fell back to their own blur have to be drawn again with the shared backdrop.
+            if (restored) NativeLiquidGlass.invalidateScope(LiquidGlassScope.CONTROL_CENTER)
         }
         return false
+    }
+
+    private fun liveBlurAmount(scrimView: View): Float = runCatching {
+        val ext = Reflect.call(scrimView, "getExt") ?: return 0f
+        val proxy = Reflect.call(ext, "getViewBlurProxy") ?: return 0f
+        (Reflect.call(proxy, "getBlurAmount") as? Float)?.takeIf { it.isFinite() } ?: 0f
+    }.getOrDefault(0f)
+
+    /** Follows another scrim when it is the one that blurs the shade and the tracked one is idle. */
+    private fun adoptVisibleScrim(view: View) {
+        val tracked = scrimBehindViewRef?.get()
+        if (tracked != null && scrimBlurAmount > 0.001f && tracked.visibility == View.VISIBLE) return
+        if (isFrontScrimView(view) || view.visibility != View.VISIBLE || view.alpha <= 0.01f) return
+        val amount = liveBlurAmount(view)
+        if (amount <= 0.001f) return
+        scrimBehindViewRef = WeakReference(view)
+        scrimBlurAmount = amount
+        ModuleDebugLog.i("GlassSoundbar", "Shade backdrop now follows another scrim: amount=$amount")
+    }
+
+    private var lastBackdropReason = ""
+    private var backdropReasonLogs = 0
+
+    /**
+     * Called while a Control Center tile draws without the shared backdrop. The capture is dropped
+     * whenever the blur amount passes through zero, and an unchanged scrim is never drawn again by
+     * itself, for example after paging back from the notifications. Asks for one more scrim frame.
+     */
+    fun recoverScrimBackdrop(host: View) {
+        val scrim = scrimBehindViewRef?.get()
+        val live = scrim?.let(::liveBlurAmount) ?: 0f
+        val reason = when {
+            scrim == null -> "no scrim"
+            scrim.windowToken == null || scrim.windowToken !== host.windowToken -> "other window"
+            scrim.visibility != View.VISIBLE -> "scrim hidden"
+            scrimBlurAmount <= 0.001f && live <= 0.001f -> "no blur amount"
+            scrimBlurAmount <= 0.001f -> "blur amount out of date"
+            !scrimBackdropReady -> "capture dropped"
+            else -> "not invertible"
+        }
+        if (reason != lastBackdropReason && backdropReasonLogs < 30) {
+            lastBackdropReason = reason
+            backdropReasonLogs++
+            ModuleDebugLog.i(
+                "GlassSoundbar",
+                "Control Center backdrop missing: $reason tracked=$scrimBlurAmount live=$live ready=$scrimBackdropReady host=${host.javaClass.simpleName}",
+            )
+        }
+        if (scrim == null || reason != "capture dropped" && reason != "blur amount out of date") return
+        if (scrimBlurAmount <= 0.001f) scrimBlurAmount = live
+        scrim.postInvalidateOnAnimation()
     }
 
     /**
@@ -1477,6 +1532,8 @@ internal object NativeSystemUiGlass {
                             scope = LiquidGlassScope.CONTROL_CENTER,
                             radiusDp = settings.glassCornerRadiusDp,
                         )) {
+                        // Otherwise diagnostics only start once the volume panel has been opened.
+                        ModuleDebugLog.initialize(host.context)
                         entry.lastSettings = settings
                         ensureMotionTracker(host, drawable)
                     }

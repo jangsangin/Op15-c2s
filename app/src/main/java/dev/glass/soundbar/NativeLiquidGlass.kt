@@ -253,6 +253,12 @@ internal object NativeLiquidGlass {
 
     fun isDirectBlurTarget(drawable: Drawable): Boolean = targets[drawable]?.let { it.proxy == null } == true
 
+    internal fun invalidateScope(scope: LiquidGlassScope) {
+        targets.entries.forEach { (_, target) ->
+            if (target.scope == scope) target.host.get()?.postInvalidateOnAnimation()
+        }
+    }
+
     /** Attached surfaces that belong to [root], for touch feedback. */
     internal fun touchSurfaces(root: View): List<GlassTouchEffects.Surface> = targets.entries.mapNotNull { (drawable, target) ->
         val host = target.host.get()?.takeIf { it.rootView === root } ?: return@mapNotNull null
@@ -374,7 +380,12 @@ internal object NativeLiquidGlass {
                 detachDrawable(drawable)
             }
             if (manageConfig) {
-                val targetBlur = opticalParams.blurRadius
+                // Control Center normally draws the shared shade backdrop. Its own blur shows only while that is
+                // missing, where the clear setting's few pixels would leave the home screen sharp inside the tiles.
+                val keepStockBlur = scope == LiquidGlassScope.CONTROL_CENTER && !opticalParams.customBlur &&
+                    !NativeSystemUiGlass.isSecondaryDialogHost(host)
+                fun targetBlur(original: NativeSurfacePreset): Int =
+                    if (keepStockBlur) maxOf(original.radius, opticalParams.blurRadius) else opticalParams.blurRadius
                 // Preserve live platformMixConfig for Control Center & Notifications so:
                 // 1) MixColorTileDrawable / MixColorPluginDrawable do not skip super.draw()
                 // 2) Live active/inactive overlay colors can be sampled into uTint on every frame.
@@ -399,10 +410,10 @@ internal object NativeLiquidGlass {
                         innerShadow = innerShadow,
                         hasPlatformLight = platformBlur,
                         preservePlatformMix = preservePlatformMix,
-                        activePreset = original.liquidGlass(clearMix, targetBlur),
+                        activePreset = original.liquidGlass(clearMix, targetBlur(original)),
                     )
                 }
-                saved.activePreset = saved.original.liquidGlass(clearMix, targetBlur)
+                saved.activePreset = saved.original.liquidGlass(clearMix, targetBlur(saved.original))
                 if (applyLiquidConfig(saved)) {
                     Reflect.call(proxy, "applyBlurConfig")
                 }
@@ -653,6 +664,7 @@ internal object NativeLiquidGlass {
                 val usedScrim = target.scope.usesCapturedScrim &&
                     NativeSystemUiGlass.drawCapturedScrimBackdrop(rec, host, bounds, target.scope)
                 if (!usedScrim) {
+                    if (target.scope == LiquidGlassScope.CONTROL_CENTER) NativeSystemUiGlass.recoverScrimBackdrop(host)
                     if (bounds.left != 0 || bounds.top != 0) {
                         rec.translate(-bounds.left.toFloat(), -bounds.top.toFloat())
                     }

@@ -58,7 +58,6 @@ internal object MochiGlassEngine {
     private val scrimMatrix = Matrix()
     private val scrimRect = RectF()
     @Volatile private var failed = false
-    private var reportedFallback = false
     private var reportedActive = false
 
     private val downShader by lazy { RuntimeShader(MochiDownShader) }
@@ -77,13 +76,8 @@ internal object MochiGlassEngine {
     fun draw(drawable: Drawable, canvas: Canvas, host: android.view.View, bounds: Rect, surface: Surface): Boolean {
         if (failed) return false
         val backdrop = NativeSystemUiGlass.capturedBackdrop(host, bounds, LiquidGlassScope.CONTROL_CENTER, scrimMatrix, scrimRect)
-        if (backdrop == null) {
-            if (!reportedFallback) {
-                reportedFallback = true
-                ModuleDebugLog.i(TAG, "Mochi glass engine: no shade backdrop yet, regular engine used")
-            }
-            return false
-        }
+        // The regular engine draws this frame and asks for a new capture.
+        if (backdrop == null) return false
         return runCatching { drawGlass(nodes.getOrPut(drawable) { Nodes() }, canvas, bounds, surface, backdrop) }
             .onFailure(::fail).getOrDefault(false)
     }
