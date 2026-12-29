@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Mochi Glass</string>
+    <string name="module_description">제어 센터 타일을 mochi 유리로 그립니다. ColorGlass 없이 동작합니다.</string>
+    <string name="status_ready">LSPosed 연결됨 · 시스템 UI 적용 중</string>
+    <string name="status_no_scope">LSPosed에서 시스템 UI 범위를 켜 주세요</string>
+    <string name="status_off">LSPosed에서 모듈을 켠 뒤 앱을 다시 열어 주세요</string>
+    <string name="colorglass_note">ColorGlass가 설치되어 있습니다. 두 모듈이 겹치지 않도록 ColorGlass의 \'제어 센터\'를 꺼 주세요.</string>
+    <string name="section_glass">유리</string>
+    <string name="glass">제어 센터에 mochi 유리 사용</string>
+    <string name="tone">유리 밝기</string>
+    <string name="tone_auto">시스템 설정 따르기</string>
+    <string name="tone_dark">어둡게</string>
+    <string name="tone_light">밝게</string>
+    <string name="thickness">유리 두께</string>
+    <string name="radius">모서리 크기</string>
+    <string name="section_touch">터치</string>
+    <string name="glow">누른 곳이 밝아짐</string>
+    <string name="press">누를 때 탄성 변형</string>
+    <string name="section_tools">도구</string>
+    <string name="restart">시스템 UI 다시 시작</string>
+    <string name="restart_message">화면이 잠깐 꺼졌다 켜집니다. 루트 권한이 필요합니다.</string>
+    <string name="restart_failed">다시 시작하지 못했습니다. 루트 권한을 확인해 주세요.</string>
+    <string name="cancel">취소</string>
+    <string name="log_export">로그 내보내기</string>
+    <string name="log_clear">로그 지우기</string>
+    <string name="log_saved">로그를 저장했습니다</string>
+    <string name="log_failed">로그를 저장하지 못했습니다</string>
+    <string name="log_cleared">로그를 지웠습니다</string>
+</resources>

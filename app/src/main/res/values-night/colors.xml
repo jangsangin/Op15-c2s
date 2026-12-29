@@ -1,0 +1,9 @@
+<resources>
+    <bool name="light">false</bool>
+    <color name="page">#000000</color>
+    <color name="card">#1C1C1E</color>
+    <color name="label">#F5F5F7</color>
+    <color name="secondary">#9A9AA0</color>
+    <color name="divider">#26FFFFFF</color>
+    <color name="accent">#3B96FF</color>
+</resources>

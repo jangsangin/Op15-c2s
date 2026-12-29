@@ -1,0 +1,12 @@
+Mochi Glass - personal, private build. Do not publish the source or an APK.
+
+mochi-compose (https://github.com/feice11/mochi-compose)
+  Copyright 2026 mochi-compose contributors, Apache License 2.0.
+  GlassShaders.kt and GlassOptics.kt are ported from effect/glass/engine. Its notices say the
+  optics come from https://liquid.refract.im/launch/, which has no open-source license and was
+  published in mochi-compose with its author's permission.
+  TouchMotion.kt is adapted from MochiElastic.kt, MochiPressDeform.kt and MochiGlow.kt.
+
+ColorGlass (https://github.com/SUlTlUS/ColorGlass), GPL-3.0 (see LICENSE)
+  Backdrop.kt, Tiles.kt, MochiModule.kt and Reflect.kt reuse its knowledge of the ColorOS 17
+  SystemUI classes and parts of its shade backdrop capture. Its glass renderer is not used.

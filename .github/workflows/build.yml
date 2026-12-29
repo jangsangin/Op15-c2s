@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [mochi-glass]
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Accept Android SDK licenses
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$(find "$SDK/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)" --licenses > /dev/null 2>&1 || true
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug -PbuildNumber=${{ github.run_number }} --console=plain
+          mv app/build/outputs/apk/debug/app-debug.apk MochiGlass-0.1.${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MochiGlass-0.1.${{ github.run_number }}
+          path: MochiGlass-*.apk
+          if-no-files-found: error
+          retention-days: 30
