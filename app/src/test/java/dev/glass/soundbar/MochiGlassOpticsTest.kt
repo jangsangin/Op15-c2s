@@ -7,7 +7,7 @@ import org.junit.Test
 
 class MochiGlassOpticsTest {
     private fun input(width: Float, height: Float, radius: Float, dark: Boolean = true, press: Float = 0f) = MochiGlassInput(
-        width, height, radius, 3f, dark, 0f, listOf(1f, 1f, 1f, 0.1f), 1f, -30f, -30f, 256, 256, 240f, 230f, 5, 1f,
+        width, height, radius, 3f, dark, 0f, 0.7f, listOf(1f, 1f, 1f, 0.1f), 1f, -30f, -30f, 256, 256, 240f, 230f, 5, 1f,
         pressX = 20f, pressY = 20f, press = press,
     )
 
@@ -27,9 +27,28 @@ class MochiGlassOpticsTest {
 
     @Test fun engineSettingIsOffByDefaultAndRoundTrips() {
         assertFalse(PanelSettings().effectiveOpticalParams().mochiEngine)
-        val on = PanelSettings(mochiGlassEngine = true)
+        val on = PanelSettings(mochiGlassEngine = true, mochiGlassStrength = 0.4f)
         assertEquals(on, PanelSettingsJson.decode(PanelSettingsJson.encode(on)).getOrThrow())
         assertTrue(on.forFeature(LiquidGlassFeature.CONTROL_CENTER).effectiveOpticalParams().mochiEngine)
+        assertEquals(0.4f, on.effectiveOpticalParams().mochiStrength, 0f)
+    }
+
+    @Test fun directShaderKeepsEveryUniformAndNeedsNoLevels() {
+        val uniforms = Regex("uniform [^;]+;")
+        assertEquals(
+            uniforms.findAll(MochiGlassShader).map { it.value }.toList(),
+            uniforms.findAll(MochiGlassDirectShader).map { it.value }.toList(),
+        )
+        assertFalse(MochiGlassDirectShader.contains("uLane0.y"))
+        assertFalse(MochiGlassDirectShader.contains("lodInfo.x"))
+    }
+
+    @Test fun launcherAndSliderProgressKeepTheRegularEngine() {
+        for (scope in LiquidGlassScope.entries) {
+            val launcher = scope == LiquidGlassScope.LAUNCHER || scope == LiquidGlassScope.RECENTS
+            assertEquals(!launcher, mochiSupports(scope, LiquidGlassSurfaceRole.PANEL))
+            assertFalse(mochiSupports(scope, LiquidGlassSurfaceRole.SLIDER_PROGRESS))
+        }
     }
 
     @Test fun levelsStayBoundedAndFitTheAtlas() {

@@ -15,6 +15,11 @@ internal enum class LiquidGlassSurfaceRole {
     BUTTON,
 }
 
+/** The launcher keeps its own renderer, which gets the backdrop from the system compositor. */
+internal fun mochiSupports(scope: LiquidGlassScope, role: LiquidGlassSurfaceRole): Boolean =
+    role != LiquidGlassSurfaceRole.SLIDER_PROGRESS &&
+        scope != LiquidGlassScope.LAUNCHER && scope != LiquidGlassScope.RECENTS
+
 internal data class Ios27GlassSpec(
     val tintR: Float,
     val tintG: Float,
@@ -158,6 +163,7 @@ internal data class GlassOpticalParams(
     // Global switches resolved by PanelSettings. They are not stored in presets.
     val continuousCorners: Boolean = false,
     val mochiEngine: Boolean = false,
+    val mochiStrength: Float = 0f,
 ) {
     val overridesOuterTintSlider: Boolean get() = customBlur || customTint
     fun resetBlur() = copy(blurRadius = DEFAULT.blurRadius, customBlur = false)

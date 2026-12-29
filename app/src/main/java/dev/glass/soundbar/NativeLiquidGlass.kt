@@ -634,23 +634,39 @@ internal object NativeLiquidGlass {
         ) {
             NativeSystemUiGlass.resolveMediaRimColor(host)
         } else 0
-        if (target.opticalParams.mochiEngine && target.scope == LiquidGlassScope.CONTROL_CENTER &&
-            target.role != LiquidGlassSurfaceRole.SLIDER_PROGRESS
-        ) {
+        if (target.opticalParams.mochiEngine && mochiSupports(target.scope, target.role)) {
             val night = host.resources.configuration.isNightModeActive
+            val volume = target.scope == LiquidGlassScope.VOLUME
             val surface = MochiGlassEngine.Surface(
                 width = w, height = h, radius = radius, density = density, dark = night,
                 // The clear-to-tinted slider's upper half selects the thicker material.
-                thickness = target.opacityScale - 1f,
-                // Only the tile's own colour. The material brings its own veil.
-                tint = systemUiGlassTint(
-                    sampledTintArgb, target.scope, target.role, target.opacityScale,
-                    whiteVeilEnabled = false, night = night,
-                ),
+                // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
+                thickness = if (volume && target.tintEnabled) 0f else target.opacityScale - 1f,
+                strength = target.opticalParams.mochiStrength,
+                // Only the surface's own colour. The material brings its own veil.
+                tint = when {
+                    !volume -> systemUiGlassTint(
+                        sampledTintArgb, target.scope, target.role, target.opacityScale,
+                        whiteVeilEnabled = false, night = night,
+                    )
+                    target.tintEnabled -> LiquidGlassParams
+                        .ios27Spec(target.role, night, target.tone, true, target.opacityScale)
+                        .let { floatArrayOf(it.tintR, it.tintG, it.tintB, it.tintAlpha.coerceIn(0f, 0.98f)) }
+                    else -> floatArrayOf(0f, 0f, 0f, 0f)
+                },
                 amount = amount,
                 glow = GlassTouchEffects.glowFor(drawable, night),
             )
-            if (MochiGlassEngine.draw(drawable, canvas, host, bounds, surface)) return true
+            val drawn = MochiGlassEngine.draw(drawable, canvas, host, bounds, target.scope, surface) { own ->
+                val previousDrawing = drawing.get()
+                drawing.set(true)
+                try {
+                    drawOriginal(own)
+                } finally {
+                    drawing.set(previousDrawing)
+                }
+            }
+            if (drawn) return true
         }
         return runCatching {
             val night = host.resources.configuration.isNightModeActive

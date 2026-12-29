@@ -278,6 +278,7 @@ uniform float uPrIdx;
 uniform float4 uPrEl;
 uniform float4 uPrElR;
 uniform float uFade;
+uniform float uBoost;
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -499,8 +500,51 @@ half4 main(float2 coord) {
             res = applyLiquidHighlight2(res, dst, H, uHLM0, uHLM1, uHLM2);
         }
     }
+    // Not from mochi: a wider edge light, lit from the top left with a weaker reflection opposite.
+    if (uBoost > 0.0 && cov > 0.0 && d > -14.0) {
+        float X = max(-d, 0.0);
+        float facing = dot(n, float2(-0.5547, -0.8321));
+        float light = 0.22 + 0.78 * pow(max(facing, 0.0), 1.5) + 0.5 * pow(max(-facing, 0.0), 2.0);
+        float rim = 0.75 * (1.0 - smoothstep(0.7, 1.9, X)) + 0.2 * exp(-X / 4.0);
+        float a = clamp(uBoost * light * rim, 0.0, 1.0) * cov;
+        res = float4(a + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
+    }
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.
     return half4(res * uFade * clamp(sampleB(uv, 2.0).a, 0.0, 1.0));
 }
 """
+
+/**
+ * ColorGlass addition: the same optics for a surface that only has its own blurred background and no
+ * backdrop levels. A few taps on that already smooth picture stand in for each smaller level.
+ */
+internal val MochiGlassDirectShader: String by lazy {
+    MochiGlassShader
+        .replaceFunction(
+            "float4 levelS(float2 t0, float L, float s) {",
+            """
+    float4 c = float4(content.eval(clamp(t0, float2(0.5), uValid)));
+    if (L < 0.5) return c;
+    float r = exp2(L);
+    float k = r * 0.7071;
+    float4 sum = c * 2.0;
+    sum += float4(content.eval(clamp(t0 + float2(k, k), float2(0.5), uValid)));
+    sum += float4(content.eval(clamp(t0 + float2(-k, k), float2(0.5), uValid)));
+    sum += float4(content.eval(clamp(t0 + float2(k, -k), float2(0.5), uValid)));
+    sum += float4(content.eval(clamp(t0 + float2(-k, -k), float2(0.5), uValid)));
+    return sum / 6.0;
+""",
+        )
+        .replaceFunction("float4 sampleB(float2 t0, float lod) {", "\n    return levelS(t0, clamp(lod, 0.0, uMaxLod), 1.0);\n")
+        .replaceFunction("float4 samplePrecomp(float2 t0, float4 lodInfo, float rawLod) {", "\n    return levelS(t0, clamp(rawLod, 0.0, uMaxLod), 1.0);\n")
+}
+
+private fun String.replaceFunction(header: String, body: String): String {
+    val start = indexOf(header)
+    check(start >= 0) { "Shader function missing: $header" }
+    val open = start + header.length
+    // Every function here closes with a brace at the start of a line.
+    val end = indexOf("\n}", open)
+    return substring(0, open) + body.trimEnd('\n') + substring(end)
+}

@@ -32,6 +32,7 @@ internal object MochiGlassEngine {
         val density: Float,
         val dark: Boolean,
         val thickness: Float,
+        val strength: Float,
         val tint: FloatArray,
         val amount: Float,
         val glow: GlassGlow,
@@ -40,6 +41,8 @@ internal object MochiGlassEngine {
     private class Nodes {
         val levels = ArrayList<RenderNode>()
         val glass = RenderNode("MochiGlass")
+        val direct = RenderNode("MochiDirect")
+        var directInput: MochiGlassInput? = null
         val matrix = Matrix()
         var captured = false
         var input: MochiGlassInput? = null
@@ -48,6 +51,8 @@ internal object MochiGlassEngine {
         fun discard() {
             levels.forEach { it.discardDisplayList() }
             glass.discardDisplayList()
+            direct.discardDisplayList()
+            directInput = null
             captured = false
             input = null
             levelKey = null
@@ -58,13 +63,14 @@ internal object MochiGlassEngine {
     private val scrimMatrix = Matrix()
     private val scrimRect = RectF()
     @Volatile private var failed = false
-    private var reportedActive = false
+    private val reported = HashSet<String>()
 
     private val downShader by lazy { RuntimeShader(MochiDownShader) }
     private val glassShader by lazy { RuntimeShader(MochiGlassShader) }
+    private val directShader by lazy { RuntimeShader(MochiGlassDirectShader) }
 
     fun prewarm() {
-        runCatching { downShader; glassShader }.onFailure(::fail)
+        runCatching { downShader; glassShader; directShader }.onFailure(::fail)
     }
 
     private fun fail(error: Throwable) {
@@ -72,14 +78,71 @@ internal object MochiGlassEngine {
         ModuleDebugLog.e(TAG, "Mochi glass engine disabled; using the ColorGlass engine", error)
     }
 
-    /** Returns false when the caller should draw with the regular engine. */
-    fun draw(drawable: Drawable, canvas: Canvas, host: android.view.View, bounds: Rect, surface: Surface): Boolean {
+    /**
+     * Returns false when the caller should draw with the regular engine. Shade surfaces look into the
+     * shared backdrop. Others, such as the volume panel, only have their own blur, which [drawOwnBlur] draws.
+     */
+    fun draw(
+        drawable: Drawable, canvas: Canvas, host: android.view.View, bounds: Rect, scope: LiquidGlassScope,
+        surface: Surface, drawOwnBlur: (Canvas) -> Unit,
+    ): Boolean {
         if (failed) return false
-        val backdrop = NativeSystemUiGlass.capturedBackdrop(host, bounds, LiquidGlassScope.CONTROL_CENTER, scrimMatrix, scrimRect)
-        // The regular engine draws this frame and asks for a new capture.
-        if (backdrop == null) return false
-        return runCatching { drawGlass(nodes.getOrPut(drawable) { Nodes() }, canvas, bounds, surface, backdrop) }
-            .onFailure(::fail).getOrDefault(false)
+        val backdrop = if (scope.usesCapturedScrim) {
+            NativeSystemUiGlass.capturedBackdrop(host, bounds, scope, scrimMatrix, scrimRect)
+        } else null
+        if (backdrop == null && scope == LiquidGlassScope.CONTROL_CENTER) NativeSystemUiGlass.recoverScrimBackdrop(host)
+        val state = nodes.getOrPut(drawable) { Nodes() }
+        return runCatching {
+            val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface, backdrop)
+            if (!drawn) drawDirect(state, canvas, bounds, surface, drawOwnBlur)
+            val report = "$scope ${if (drawn) "shared backdrop" else "own blur"}"
+            if (reported.add(report)) ModuleDebugLog.i(TAG, "Mochi glass drawing: $report ${bounds.width()}x${bounds.height()}")
+            true
+        }.onFailure(::fail).getOrDefault(false)
+    }
+
+    /**
+     * The node holds the surface's own blur at its real size and place, exactly like the regular engine.
+     * ColorOS reads the blur position from there, so it must not sit in a scaled or nested node.
+     */
+    private fun drawDirect(state: Nodes, canvas: Canvas, bounds: Rect, s: Surface, drawOwnBlur: (Canvas) -> Unit) {
+        val node = state.direct
+        node.setPosition(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        val target = node.beginRecording(bounds.width(), bounds.height())
+        try {
+            target.translate(-bounds.left.toFloat(), -bounds.top.toFloat())
+            drawOwnBlur(target)
+        } finally {
+            node.endRecording()
+        }
+        val input = input(
+            s, left = 0f, top = 0f, backWidth = bounds.width(), backHeight = bounds.height(),
+            validWidth = s.width, validHeight = s.height,
+            maxLod = MochiGlassOptics.maxLod(min(s.width, s.height) / s.density, s.thickness, s.density), scale = s.density,
+        )
+        if (state.directInput != input) {
+            for ((name, values) in MochiGlassOptics.uniforms(input)) directShader.setFloatUniform(name, values)
+            node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(directShader, "content"))
+            state.directInput = input
+        }
+        canvas.drawRenderNode(node)
+    }
+
+    private fun input(
+        s: Surface, left: Float, top: Float, backWidth: Int, backHeight: Int,
+        validWidth: Float, validHeight: Float, maxLod: Int, scale: Float,
+    ): MochiGlassInput {
+        val density = s.density
+        val glowScale = 0.85f * if (s.dark) 0.22f else 0.30f
+        return MochiGlassInput(
+            width = s.width / density, height = s.height / density, radius = s.radius / density, density = density,
+            dark = s.dark, thickness = s.thickness, strength = s.strength, tint = s.tint.toList(), amount = s.amount,
+            originX = left / density, originY = top / density,
+            backWidth = backWidth, backHeight = backHeight, validWidth = validWidth, validHeight = validHeight,
+            maxLod = maxLod, scale = scale,
+            pressX = s.glow.x / density, pressY = s.glow.y / density,
+            press = (s.glow.strength / glowScale).coerceIn(0f, 1f),
+        )
     }
 
     private fun drawGlass(state: Nodes, canvas: Canvas, bounds: Rect, s: Surface, backdrop: RenderNode): Boolean {
@@ -101,16 +164,7 @@ internal object MochiGlassEngine {
         val backWidth = (ceil(validWidth).toInt() + align - 1) / align * align
         val backHeight = (ceil(validHeight).toInt() + align - 1) / align * align
 
-        val glowScale = 0.85f * if (s.dark) 0.22f else 0.30f
-        val input = MochiGlassInput(
-            width = s.width / density, height = s.height / density, radius = s.radius / density, density = density,
-            dark = s.dark, thickness = s.thickness, tint = s.tint.toList(), amount = s.amount,
-            originX = left / density, originY = top / density,
-            backWidth = backWidth, backHeight = backHeight, validWidth = validWidth, validHeight = validHeight,
-            maxLod = maxLod, scale = SCALE,
-            pressX = s.glow.x / density, pressY = s.glow.y / density,
-            press = (s.glow.strength / glowScale).coerceIn(0f, 1f),
-        )
+        val input = input(s, left, top, backWidth, backHeight, validWidth, validHeight, maxLod, SCALE)
         capture(state, input, left, top, toTexel, backdrop)
 
         if (state.input != input || !state.glass.hasDisplayList()) {
@@ -125,10 +179,6 @@ internal object MochiGlassEngine {
         canvas.clipRect(bounds)
         canvas.drawRenderNode(state.glass)
         canvas.restore()
-        if (!reportedActive) {
-            reportedActive = true
-            ModuleDebugLog.i(TAG, "Mochi glass engine drawing; levels=$maxLod backdrop=${backWidth}x$backHeight")
-        }
         return true
     }
 

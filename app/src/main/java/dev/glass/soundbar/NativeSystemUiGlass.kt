@@ -1445,11 +1445,20 @@ internal object NativeSystemUiGlass {
      * covers. Returns null under the same conditions in which [drawCapturedScrimBackdrop] draws nothing.
      */
     fun capturedBackdrop(host: View, bounds: Rect, scope: LiquidGlassScope, matrix: Matrix, area: android.graphics.RectF): RenderNode? {
-        if (scope == LiquidGlassScope.LOCKSCREEN) return null
-        val scrimView = scrimBehindViewRef?.get() ?: return null
-        if (!scrimBackdropReady || !scrimBackdropNode.hasDisplayList()) return null
+        if (scope == LiquidGlassScope.LOCKSCREEN) {
+            placeCapturedNode(host, bounds, scrimFrontViewRef?.get(), frontScrimBackdropNode, frontScrimBackdropReady, frontScrimBlurAmount, matrix, area)
+                ?.let { return it }
+        }
+        return placeCapturedNode(host, bounds, scrimBehindViewRef?.get(), scrimBackdropNode, scrimBackdropReady, scrimBlurAmount, matrix, area)
+    }
+
+    private fun placeCapturedNode(
+        host: View, bounds: Rect, scrimView: View?, node: RenderNode, ready: Boolean, blurAmount: Float,
+        matrix: Matrix, area: android.graphics.RectF,
+    ): RenderNode? {
+        if (!ready || !node.hasDisplayList() || scrimView == null) return null
         if (scrimView.windowToken == null || scrimView.windowToken !== host.windowToken) return null
-        if (scrimView.visibility != View.VISIBLE || scrimBlurAmount <= 0.001f) return null
+        if (scrimView.visibility != View.VISIBLE || blurAmount <= 0.001f) return null
         hostToGlobal.reset()
         host.transformMatrixToGlobal(hostToGlobal)
         if (!hostToGlobal.invert(globalToHost)) return null
@@ -1459,7 +1468,7 @@ internal object NativeSystemUiGlass {
         matrix.postTranslate(-bounds.left.toFloat(), -bounds.top.toFloat())
         area.set(0f, 0f, scrimView.width.toFloat(), scrimView.height.toFloat())
         matrix.mapRect(area)
-        return scrimBackdropNode
+        return node
     }
 
     private fun drawCapturedNode(

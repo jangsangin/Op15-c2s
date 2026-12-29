@@ -53,7 +53,8 @@
     <string name="switch_glass_continuous_corners">연속 곡률 모서리</string>
     <string name="switch_glass_touch_glow">터치 지점 빛 번짐</string>
     <string name="switch_glass_press_deform">누를 때 탄성 변형</string>
-    <string name="switch_mochi_glass_engine">제어 센터에 mochi 유리 엔진 사용 (실험)</string>
+    <string name="switch_mochi_glass_engine">시스템 UI에 mochi 유리 엔진 사용 (실험)</string>
+    <string name="slider_mochi_glass_strength">mochi 유리 효과 세기 · %1$d%%</string>
     <string name="shade_overlay_tone_title">배경 오버레이 명암</string>
     <string name="shade_overlay_opacity_title">배경 오버레이 불투명도</string>
     <string name="shade_blur_scale_title">배경 흐림 정도</string>

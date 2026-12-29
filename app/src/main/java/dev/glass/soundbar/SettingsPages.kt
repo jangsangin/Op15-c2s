@@ -609,7 +609,7 @@ private enum class SystemUiGlassSwitchRow {
     VOLUME_PANEL, NOTIFICATION, HEADS_UP, FLUID_CLOUD, CONTROL_CENTER, LOCKSCREEN, LAUNCHER, RECENTS
 }
 private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
-private enum class GlassMotionRow { CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE }
+private enum class GlassMotionRow { CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE, MOCHI_STRENGTH }
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
 @Composable
@@ -634,6 +634,7 @@ internal fun SystemUiLiquidGlassSection(
     onOpenFeature: (LiquidGlassFeature) -> Unit,
 ) {
     var radiusDp by remember(settings.glassCornerRadiusDp) { mutableStateOf(settings.glassCornerRadiusDp) }
+    var mochiStrength by remember(settings.mochiGlassStrength) { mutableStateOf(settings.mochiGlassStrength) }
     Ios27ListSection(title = stringResource(R.string.section_liquid_glass_switches)) {
         SettingsListRows(SystemUiGlassSwitchRow.entries) { row ->
             when (row) {
@@ -727,7 +728,7 @@ internal fun SystemUiLiquidGlassSection(
         }
     }
     Ios27ListSection(title = stringResource(R.string.section_glass_ios_effects)) {
-        SettingsListRows(GlassMotionRow.entries) { row ->
+        SettingsListRows(GlassMotionRow.entries.filter { it != GlassMotionRow.MOCHI_STRENGTH || settings.mochiGlassEngine }) { row ->
             when (row) {
                 GlassMotionRow.CONTINUOUS_CORNERS -> SettingSwitchRow(
                     title = stringResource(R.string.switch_glass_continuous_corners),
@@ -745,6 +746,17 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_mochi_glass_engine),
                     checked = settings.mochiGlassEngine,
                 ) { onChange(settings.copy(mochiGlassEngine = it)) }
+                GlassMotionRow.MOCHI_STRENGTH -> SettingsSlider(
+                    title = stringResource(R.string.slider_mochi_glass_strength, (mochiStrength * 100f).roundToInt()),
+                    value = mochiStrength,
+                    defaultValue = PanelSettings.DEFAULT_MOCHI_STRENGTH,
+                    onValueChange = { mochiStrength = it.coerceIn(0f, 1f) },
+                    onValueChangeFinished = { onChange(settings.copy(mochiGlassStrength = mochiStrength)) },
+                    onReset = {
+                        mochiStrength = PanelSettings.DEFAULT_MOCHI_STRENGTH
+                        onChange(settings.copy(mochiGlassStrength = PanelSettings.DEFAULT_MOCHI_STRENGTH))
+                    },
+                )
             }
         }
     }
