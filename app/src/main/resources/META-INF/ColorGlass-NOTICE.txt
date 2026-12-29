@@ -40,5 +40,10 @@ Modification notice (Apache License 2.0, Section 4(b)):
   falloff in NativeLiquidGlassSpec.kt were adapted from MochiElastic.kt,
   MochiPressDeform.kt, MochiGlow.kt and GlowAgsl.kt, and rewritten for Android
   views hooked inside SystemUI.
-- The mochi-compose liquid glass engine (effect/glass/engine) is not used. Its
-  notices describe it as ported from a proprietary source.
+- MochiGlassShaders.kt and MochiGlassOptics.kt were ported from
+  effect/glass/engine (LiquidShaders.kt, LiquidRecipe.kt, LiquidUniforms.kt).
+
+PERSONAL BUILD ONLY. mochi-compose states that this engine comes from
+https://liquid.refract.im/launch/, which has no open-source license and was
+published in mochi-compose with its author's permission. Do not publish this
+branch or an APK built from it.

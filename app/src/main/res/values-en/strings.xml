@@ -53,6 +53,7 @@
     <string name="switch_glass_continuous_corners">Continuous Corners</string>
     <string name="switch_glass_touch_glow">Touch Glow</string>
     <string name="switch_glass_press_deform">Elastic Press</string>
+    <string name="switch_mochi_glass_engine">Mochi Glass Engine in Control Center (Experimental)</string>
     <string name="shade_overlay_tone_title">Backdrop Overlay Tone</string>
     <string name="shade_overlay_opacity_title">Backdrop Overlay Opacity</string>
     <string name="shade_blur_scale_title">Backdrop Blur Strength</string>

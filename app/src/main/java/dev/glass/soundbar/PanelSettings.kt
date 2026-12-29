@@ -184,6 +184,7 @@ internal data class PanelSettings(
     val glassContinuousCorners: Boolean = false,
     val glassTouchGlow: Boolean = false,
     val glassPressDeform: Boolean = false,
+    val mochiGlassEngine: Boolean = false,
 ) {
     fun hasFeatureOverride(feature: LiquidGlassFeature): Boolean =
         ScopedGlassConfig.decodeMap(scopedGlassConfigs).containsKey(feature.key)
@@ -229,7 +230,7 @@ internal data class PanelSettings(
 
     fun effectiveOpticalParams(style: LiquidGlassStyle = LiquidGlassStyle.IOS27): GlassOpticalParams {
         return presetOpticalParams(style).resolveBlur(style, shadeOverlayOpacity)
-            .copy(continuousCorners = glassContinuousCorners)
+            .copy(continuousCorners = glassContinuousCorners, mochiEngine = mochiGlassEngine)
     }
 
     private fun presetOpticalParams(style: LiquidGlassStyle): GlassOpticalParams {
@@ -504,6 +505,7 @@ internal data class PanelSettings(
                         c.getColumnIndex("glass_continuous_corners").let { it >= 0 && c.getInt(it) != 0 },
                         c.getColumnIndex("glass_touch_glow").let { it >= 0 && c.getInt(it) != 0 },
                         c.getColumnIndex("glass_press_deform").let { it >= 0 && c.getInt(it) != 0 },
+                        c.getColumnIndex("mochi_glass_engine").let { it >= 0 && c.getInt(it) != 0 },
                     ) else null
                 }
             }.onFailure { ModuleDebugLog.e("GlassSoundbar", "Panel settings provider unavailable; retaining saved settings", it) }.getOrNull()
@@ -602,6 +604,7 @@ internal data class PanelSettings(
             p["glass_continuous_corners"] as? Boolean ?: false,
             p["glass_touch_glow"] as? Boolean ?: false,
             p["glass_press_deform"] as? Boolean ?: false,
+            p["mochi_glass_engine"] as? Boolean ?: false,
         )
         }
 
@@ -689,6 +692,7 @@ internal data class PanelSettings(
                 .putBoolean("glass_continuous_corners", settings.glassContinuousCorners)
                 .putBoolean("glass_touch_glow", settings.glassTouchGlow)
                 .putBoolean("glass_press_deform", settings.glassPressDeform)
+                .putBoolean("mochi_glass_engine", settings.mochiGlassEngine)
                 .putFloat("portrait_position", settings.portraitPosition.coerceIn(-1f, 1f))
                 .putFloat("landscape_position", settings.landscapePosition.coerceIn(-1f, 1f))
                 .putInt("hook_log_level", settings.hookLogLevel)
@@ -1029,7 +1033,7 @@ class SettingsProvider : ContentProvider() {
         }
         check(isOwnCaller() || isHookProcessCaller()) { "Only the module app or system hook processes can read settings" }
         val settings = PanelSettings.local(context!!)
-        return MatrixCursor(arrayOf("enabled", "size", "tint", "tone", "ringer_button", "dnd_button", "headset_button", "hide_labels", "show_collapsed_volume_percentage", "show_expanded_volume_percentage", "volume_percentage_opacity", "show_control_center_volume_percentage", "show_control_center_brightness_percentage", "control_center_percentage_opacity", "volume_percentage_color", "control_center_percentage_color", "control_center_slider_opacity", "radius_scale", "dark_tone", "headset_modes", "auto_thin", "left_side", "block_app_volume", "portrait_position", "landscape_position", "hook_log_level", "border_highlight", "length_scale") + VolumeIconStream.entries.map { it.key } + listOf("hide_multi_app_volume", "liquid_glass_material", "glass_style", "liquid_glass_tint", "native_panel_tint", "native_slider_tint", "native_slider_tone", "native_slider_dark_tone", "liquid_panel_tone", "liquid_panel_dark_tone", "liquid_slider_tint", "liquid_slider_tone", "liquid_slider_dark_tone", "dispersion", "native_panel_opacity", "native_slider_opacity", "liquid_panel_opacity", "liquid_slider_opacity", "notification_liquid_glass", "heads_up_liquid_glass", "fluid_cloud_liquid_glass", "fluid_cloud_top_gradient", "control_center_liquid_glass", "control_center_top_buttons_glass", "control_center_sliders_and_devices_glass", "control_center_secondary_pages_glass", "hide_control_center_edit_button", "hide_control_center_settings_button", "lockscreen_liquid_glass", "lockscreen_clock_liquid_glass", "launcher_liquid_glass", "recents_liquid_glass", "shade_overlay_tone", "shade_overlay_opacity", "shade_blur_scale", "shade_glass_white_veil", "shade_backdrop_opacity", "glass_corner_radius_dp", "glass_blur_fps", "ios27_preset", "ios27_custom_params", "ios27_saved_presets", "scoped_glass_configs", "recents_backdrop_tone", "recents_backdrop_opacity", "recents_backdrop_blur_scale", "glass_continuous_corners", "glass_touch_glow", "glass_press_deform")).apply {
+        return MatrixCursor(arrayOf("enabled", "size", "tint", "tone", "ringer_button", "dnd_button", "headset_button", "hide_labels", "show_collapsed_volume_percentage", "show_expanded_volume_percentage", "volume_percentage_opacity", "show_control_center_volume_percentage", "show_control_center_brightness_percentage", "control_center_percentage_opacity", "volume_percentage_color", "control_center_percentage_color", "control_center_slider_opacity", "radius_scale", "dark_tone", "headset_modes", "auto_thin", "left_side", "block_app_volume", "portrait_position", "landscape_position", "hook_log_level", "border_highlight", "length_scale") + VolumeIconStream.entries.map { it.key } + listOf("hide_multi_app_volume", "liquid_glass_material", "glass_style", "liquid_glass_tint", "native_panel_tint", "native_slider_tint", "native_slider_tone", "native_slider_dark_tone", "liquid_panel_tone", "liquid_panel_dark_tone", "liquid_slider_tint", "liquid_slider_tone", "liquid_slider_dark_tone", "dispersion", "native_panel_opacity", "native_slider_opacity", "liquid_panel_opacity", "liquid_slider_opacity", "notification_liquid_glass", "heads_up_liquid_glass", "fluid_cloud_liquid_glass", "fluid_cloud_top_gradient", "control_center_liquid_glass", "control_center_top_buttons_glass", "control_center_sliders_and_devices_glass", "control_center_secondary_pages_glass", "hide_control_center_edit_button", "hide_control_center_settings_button", "lockscreen_liquid_glass", "lockscreen_clock_liquid_glass", "launcher_liquid_glass", "recents_liquid_glass", "shade_overlay_tone", "shade_overlay_opacity", "shade_blur_scale", "shade_glass_white_veil", "shade_backdrop_opacity", "glass_corner_radius_dp", "glass_blur_fps", "ios27_preset", "ios27_custom_params", "ios27_saved_presets", "scoped_glass_configs", "recents_backdrop_tone", "recents_backdrop_opacity", "recents_backdrop_blur_scale", "glass_continuous_corners", "glass_touch_glow", "glass_press_deform", "mochi_glass_engine")).apply {
             addRow(arrayOf<Any?>(
                 if (settings.enabled) 1 else 0, settings.size, settings.tint, settings.tone,
                 if (settings.ringerButton) 1 else 0, if (settings.dndButton) 1 else 0,
@@ -1106,6 +1110,7 @@ class SettingsProvider : ContentProvider() {
                 if (settings.glassContinuousCorners) 1 else 0,
                 if (settings.glassTouchGlow) 1 else 0,
                 if (settings.glassPressDeform) 1 else 0,
+                if (settings.mochiGlassEngine) 1 else 0,
             ))
         }
     }

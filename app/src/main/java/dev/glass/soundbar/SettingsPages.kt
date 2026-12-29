@@ -609,7 +609,7 @@ private enum class SystemUiGlassSwitchRow {
     VOLUME_PANEL, NOTIFICATION, HEADS_UP, FLUID_CLOUD, CONTROL_CENTER, LOCKSCREEN, LAUNCHER, RECENTS
 }
 private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
-private enum class GlassMotionRow { CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM }
+private enum class GlassMotionRow { CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE }
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
 @Composable
@@ -741,6 +741,10 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_glass_press_deform),
                     checked = settings.glassPressDeform,
                 ) { onChange(settings.copy(glassPressDeform = it)) }
+                GlassMotionRow.MOCHI_ENGINE -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_mochi_glass_engine),
+                    checked = settings.mochiGlassEngine,
+                ) { onChange(settings.copy(mochiGlassEngine = it)) }
             }
         }
     }

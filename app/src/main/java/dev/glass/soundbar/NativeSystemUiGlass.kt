@@ -1385,6 +1385,28 @@ internal object NativeSystemUiGlass {
         return drawCapturedNode(canvas, host, bounds, scrimBehindViewRef?.get(), scrimBackdropNode, scrimBackdropReady, scrimBlurAmount)
     }
 
+    /**
+     * Placement of the captured blurred backdrop relative to [bounds]. [area] receives the part it
+     * covers. Returns null under the same conditions in which [drawCapturedScrimBackdrop] draws nothing.
+     */
+    fun capturedBackdrop(host: View, bounds: Rect, scope: LiquidGlassScope, matrix: Matrix, area: android.graphics.RectF): RenderNode? {
+        if (scope == LiquidGlassScope.LOCKSCREEN) return null
+        val scrimView = scrimBehindViewRef?.get() ?: return null
+        if (!scrimBackdropReady || !scrimBackdropNode.hasDisplayList()) return null
+        if (scrimView.windowToken == null || scrimView.windowToken !== host.windowToken) return null
+        if (scrimView.visibility != View.VISIBLE || scrimBlurAmount <= 0.001f) return null
+        hostToGlobal.reset()
+        host.transformMatrixToGlobal(hostToGlobal)
+        if (!hostToGlobal.invert(globalToHost)) return null
+        matrix.reset()
+        scrimView.transformMatrixToGlobal(matrix)
+        matrix.postConcat(globalToHost)
+        matrix.postTranslate(-bounds.left.toFloat(), -bounds.top.toFloat())
+        area.set(0f, 0f, scrimView.width.toFloat(), scrimView.height.toFloat())
+        matrix.mapRect(area)
+        return scrimBackdropNode
+    }
+
     private fun drawCapturedNode(
         canvas: Canvas,
         host: View,

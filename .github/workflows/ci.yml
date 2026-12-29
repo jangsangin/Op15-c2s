@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - main
+      - colorglass-mochi
     paths-ignore:
       - '**/*.md'
       - 'LICENSE'
@@ -79,10 +79,10 @@ jobs:
       - name: Run color picker check
         run: node tools/check-framework-color-picker.mjs
 
-      - name: Run unit tests and build Debug & Release APKs
+      - name: Run unit tests and build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug assembleRelease --no-daemon --console=plain
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon --console=plain
 
       - name: Name Debug APK
         id: apk
@@ -99,13 +99,6 @@ jobs:
           path: ${{ steps.apk.outputs.file }}
           archive: false
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload Release APK artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: release-apk
-          path: app/build/outputs/apk/release/*.apk
           retention-days: 14
 
       - name: Clean up signing material

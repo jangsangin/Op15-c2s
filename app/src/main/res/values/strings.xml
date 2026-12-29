@@ -53,6 +53,7 @@
     <string name="switch_glass_continuous_corners">连续曲率圆角</string>
     <string name="switch_glass_touch_glow">触摸点光晕</string>
     <string name="switch_glass_press_deform">按压弹性形变</string>
+    <string name="switch_mochi_glass_engine">控制中心使用 mochi 玻璃引擎（实验）</string>
     <string name="shade_overlay_tone_title">背景叠加色深浅</string>
     <string name="shade_overlay_opacity_title">背景叠加色透明度</string>
     <string name="shade_blur_scale_title">背景模糊程度</string>

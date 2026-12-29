@@ -623,6 +623,24 @@ internal object NativeLiquidGlass {
         ) {
             NativeSystemUiGlass.resolveMediaRimColor(host)
         } else 0
+        if (target.opticalParams.mochiEngine && target.scope == LiquidGlassScope.CONTROL_CENTER &&
+            target.role != LiquidGlassSurfaceRole.SLIDER_PROGRESS
+        ) {
+            val night = host.resources.configuration.isNightModeActive
+            val surface = MochiGlassEngine.Surface(
+                width = w, height = h, radius = radius, density = density, dark = night,
+                // The clear-to-tinted slider's upper half selects the thicker material.
+                thickness = target.opacityScale - 1f,
+                // Only the tile's own colour. The material brings its own veil.
+                tint = systemUiGlassTint(
+                    sampledTintArgb, target.scope, target.role, target.opacityScale,
+                    whiteVeilEnabled = false, night = night,
+                ),
+                amount = amount,
+                glow = GlassTouchEffects.glowFor(drawable, night),
+            )
+            if (MochiGlassEngine.draw(drawable, canvas, host, bounds, surface)) return true
+        }
         return runCatching {
             val night = host.resources.configuration.isNightModeActive
             val node = renderer.node
@@ -859,6 +877,7 @@ internal object NativeLiquidGlass {
     fun detachDrawable(drawable: Drawable) {
         savedDirectColors.remove(drawable)
         renderers.remove(drawable)?.node?.discardDisplayList()
+        MochiGlassEngine.release(drawable)
         val removed = targets.remove(drawable) ?: return
         if (removed.manageConfig && removed.config != null) {
             val stillInUse = targets.values.any { it.manageConfig && it.config === removed.config }
@@ -870,6 +889,7 @@ internal object NativeLiquidGlass {
     }
 
     fun discardDisplayLists() {
+        MochiGlassEngine.discardDisplayLists()
         renderers.values.forEach {
             it.lastState = null
             it.node.discardDisplayList()

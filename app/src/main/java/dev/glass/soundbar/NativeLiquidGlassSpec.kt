@@ -155,8 +155,9 @@ internal data class GlassOpticalParams(
     val glowOrContrast: Float = 1f,    // iOS 27: contrast scale
     val customBlur: Boolean = false,
     val customTint: Boolean = false,
-    // Global switch resolved by PanelSettings. It is not stored in presets.
+    // Global switches resolved by PanelSettings. They are not stored in presets.
     val continuousCorners: Boolean = false,
+    val mochiEngine: Boolean = false,
 ) {
     val overridesOuterTintSlider: Boolean get() = customBlur || customTint
     fun resetBlur() = copy(blurRadius = DEFAULT.blurRadius, customBlur = false)

@@ -704,6 +704,10 @@ class SoundbarModule : XposedModule() {
             }
             hookLog(Log.INFO, "GlassSoundbar", "Glass touch effect hook installed")
         }.onFailure { hookLog(Log.WARN, "GlassSoundbar", "Glass touch effect hook unavailable", it) }
+        Thread({ MochiGlassEngine.prewarm() }, "MochiGlassWarmup").apply {
+            isDaemon = true
+            start()
+        }
         // Optional multi-app UI hooks must not affect audio data or prevent the main hooks.
         runCatching {
             val dialog = Class.forName("com.oplus.systemui.volume.OplusVolumeDialogImpl", false, param.classLoader)
