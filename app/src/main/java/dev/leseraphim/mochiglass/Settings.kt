@@ -11,6 +11,8 @@ internal data class Settings(
     val tone: Tone = Tone.AUTO,
     /** 0 is regular mochi glass, 100 the thick one. */
     val thickness: Int = 0,
+    /** 0 is plain mochi glass. More makes edges and refraction stand out on the blurred shade. */
+    val strength: Int = 70,
     /** Corner radius in dp. 0 keeps the default. */
     val radius: Int = 0,
     val glow: Boolean = true,
@@ -21,6 +23,7 @@ internal data class Settings(
             .putBoolean("glass", glass)
             .putString("tone", tone.key)
             .putInt("thickness", thickness)
+            .putInt("strength", strength)
             .putInt("radius", radius)
             .putBoolean("glow", glow)
             .putBoolean("press", press)
@@ -37,6 +40,7 @@ internal data class Settings(
                 glass = values["glass"] as? Boolean ?: d.glass,
                 tone = Tone.entries.firstOrNull { it.key == values["tone"] } ?: d.tone,
                 thickness = (values["thickness"] as? Int ?: d.thickness).coerceIn(0, 100),
+                strength = (values["strength"] as? Int ?: d.strength).coerceIn(0, 100),
                 radius = (values["radius"] as? Int ?: d.radius).coerceIn(0, MAX_RADIUS),
                 glow = values["glow"] as? Boolean ?: d.glow,
                 press = values["press"] as? Boolean ?: d.press,

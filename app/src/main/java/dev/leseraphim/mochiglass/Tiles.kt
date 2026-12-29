@@ -106,7 +106,7 @@ internal object Tiles {
         val surface = GlassEngine.Surface(
             width = width, height = height,
             radius = radius(tile, config, drawable, width, height, density, settings.radius),
-            density = density, dark = dark, thickness = settings.thickness / 100f,
+            density = density, dark = dark, thickness = settings.thickness / 100f, strength = settings.strength / 100f,
             tint = TileTint.resolve(TileTint.sample(config, host), tile.role),
             amount = 1f,
             glow = TouchEffects.glowFor(drawable, dark),

@@ -278,6 +278,7 @@ uniform float uPrIdx;
 uniform float4 uPrEl;
 uniform float4 uPrElR;
 uniform float uFade;
+uniform float uBoost;
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -498,6 +499,15 @@ half4 main(float2 coord) {
             }
             res = applyLiquidHighlight2(res, dst, H, uHLM0, uHLM1, uHLM2);
         }
+    }
+    // Not from mochi: a wider edge light, lit from the top left with a weaker reflection opposite.
+    if (uBoost > 0.0 && cov > 0.0 && d > -14.0) {
+        float X = max(-d, 0.0);
+        float facing = dot(n, float2(-0.5547, -0.8321));
+        float light = 0.22 + 0.78 * pow(max(facing, 0.0), 1.5) + 0.5 * pow(max(-facing, 0.0), 2.0);
+        float rim = 0.75 * (1.0 - smoothstep(0.7, 1.9, X)) + 0.2 * exp(-X / 4.0);
+        float a = clamp(uBoost * light * rim, 0.0, 1.0) * cov;
+        res = float4(a + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
     }
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.

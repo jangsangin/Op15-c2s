@@ -31,6 +31,7 @@ internal object GlassEngine {
         val density: Float,
         val dark: Boolean,
         val thickness: Float,
+        val strength: Float,
         val tint: FloatArray,
         val amount: Float,
         val glow: GlassGlow,
@@ -97,7 +98,7 @@ internal object GlassEngine {
         val glowScale = 0.85f * if (s.dark) 0.22f else 0.30f
         val input = GlassInput(
             width = s.width / density, height = s.height / density, radius = s.radius / density, density = density,
-            dark = s.dark, thickness = s.thickness, tint = s.tint.toList(), amount = s.amount,
+            dark = s.dark, thickness = s.thickness, strength = s.strength, tint = s.tint.toList(), amount = s.amount,
             originX = left / density, originY = top / density,
             backWidth = backWidth, backHeight = backHeight, validWidth = validWidth, validHeight = validHeight,
             maxLod = maxLod, scale = SCALE,

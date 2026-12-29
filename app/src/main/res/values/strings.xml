@@ -14,6 +14,7 @@
     <string name="tone_auto">시스템 설정 따르기</string>
     <string name="tone_dark">어둡게</string>
     <string name="tone_light">밝게</string>
+    <string name="strength">유리 효과 세기</string>
     <string name="thickness">유리 두께</string>
     <string name="radius">모서리 크기</string>
     <string name="section_touch">터치</string>

@@ -6,7 +6,7 @@ import org.junit.Test
 
 class GlassOpticsTest {
     private fun input(width: Float, height: Float, radius: Float, dark: Boolean = true, press: Float = 0f) = GlassInput(
-        width, height, radius, 3f, dark, 0f, listOf(1f, 1f, 1f, 0.1f), 1f, -30f, -30f, 256, 256, 240f, 230f, 5, 1f,
+        width, height, radius, 3f, dark, 0f, 0.7f, listOf(1f, 1f, 1f, 0.1f), 1f, -30f, -30f, 256, 256, 240f, 230f, 5, 1f,
         pressX = 20f, pressY = 20f, press = press,
     )
 

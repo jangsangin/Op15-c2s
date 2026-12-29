@@ -44,6 +44,7 @@ class MainActivity : Activity() {
         section(page, R.string.section_glass) {
             toggle(it, R.string.glass, settings.glass) { on -> save(settings.copy(glass = on)) }
             toneRow(it)
+            slider(it, R.string.strength, 100, settings.strength, { "$it%" }) { value -> save(settings.copy(strength = value)) }
             slider(it, R.string.thickness, 100, settings.thickness, { "$it%" }) { value -> save(settings.copy(thickness = value)) }
             slider(it, R.string.radius, Settings.MAX_RADIUS, settings.radius, { if (it == 0) "기본" else "${it}dp" }) { value ->
                 save(settings.copy(radius = value))

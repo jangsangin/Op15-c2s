@@ -32,6 +32,10 @@ private fun saturate(s: Float, gain: Float, offset: Float): FloatArray {
 private val FaceThickLight = saturate(1.8f, 0.25f * 1.1f, 0.75f * 0.96f)
 private val FaceThickDark = saturate(1.5f, 0.3f, 32f / 255f)
 
+// Not from mochi: keeps more of the backdrop colour, for the strength setting.
+private val FaceClearLight = saturate(1.7f, 0.85f, 0.2f)
+private val FaceClearDark = saturate(1.8f, 1.35f, 0.05f)
+
 /** One glass surface. Lengths are dp except [scale], which is backdrop texels per dp. */
 internal data class GlassInput(
     val width: Float,
@@ -41,6 +45,8 @@ internal data class GlassInput(
     val dark: Boolean,
     /** 0 is regular glass, 1 is the thicker, more opaque one. */
     val thickness: Float,
+    /** 0 is plain mochi. Up to 1 adds clearer glass, a deeper lens and a brighter edge. */
+    val strength: Float,
     val tint: List<Float>,
     val amount: Float,
     /** Where the captured backdrop starts, relative to the glass. */
@@ -94,7 +100,12 @@ internal object GlassOptics {
         val t = g.thickness.coerceIn(0f, 1f)
         val regular = if (dark) FaceDark else FaceLight
         val thick = if (dark) FaceThickDark else FaceThickLight
-        val face = FloatArray(12) { regular[it] + (thick[it] - regular[it]) * t }
+        val boost = g.strength.coerceIn(0f, 1f)
+        val clear = if (dark) FaceClearDark else FaceClearLight
+        val face = FloatArray(12) {
+            val base = regular[it] + (clear[it] - regular[it]) * boost
+            base + (thick[it] - base) * t
+        }
         val bleed = if (dark) BleedDark else BleedLight
         val radius = g.radius.coerceIn(0f, h / 2f)
         val corner = if (radius <= 0f) floatArrayOf(0.01f, 1f, 1f) else {
@@ -139,7 +150,7 @@ internal object GlassOptics {
         put("uUnderTint", 0f, 0f, 0f, 0f)
 
         put("uInnerAmt", -min(h / 2f, 60f) * g.amount)
-        put("uInnerInvH", 1f / min(20f, h / 4f))
+        put("uInnerInvH", 1f / (min(20f, h / 4f) * (1f + 0.8f * boost)))
         put("uOuterAmt", max(h / 4f, 16f) * g.amount)
         put("uOuterInvH", 1f / max(h / 5f, 16f))
         put("uRefrOpacity", 0.6f)
@@ -191,6 +202,7 @@ internal object GlassOptics {
             put("uPrElR", 0f, 0f, 0f, 0f)
         }
         put("uFade", 1f)
+        put("uBoost", boost * g.amount)
         return out
     }
 
