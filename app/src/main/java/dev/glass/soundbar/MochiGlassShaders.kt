@@ -279,6 +279,8 @@ uniform float4 uPrEl;
 uniform float4 uPrElR;
 uniform float uFade;
 uniform float uBoost;
+// Edge band: width and bend in dp, then gain and lift of what shows through it.
+uniform float4 uBand;
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -500,13 +502,30 @@ half4 main(float2 coord) {
             res = applyLiquidHighlight2(res, dst, H, uHLM0, uHLM1, uHLM2);
         }
     }
-    // Not from mochi: a wider edge light, lit from the top left with a weaker reflection opposite.
-    if (uBoost > 0.0 && cov > 0.0 && d > -14.0) {
+    // Not from mochi: gives the surface visible thickness. A curved band along the edge bends in what lies
+    // outside, splits it slightly into colours, and catches light on two opposite sides only.
+    if (uBoost > 0.0 && cov > 0.0) {
         float X = max(-d, 0.0);
+        float solid = 1.0 - 0.7 * tA;
         float facing = dot(n, float2(-0.5547, -0.8321));
-        float light = 0.22 + 0.78 * pow(max(facing, 0.0), 1.5) + 0.5 * pow(max(-facing, 0.0), 2.0);
-        float rim = 0.75 * (1.0 - smoothstep(0.7, 1.9, X)) + 0.2 * exp(-X / 4.0);
-        float a = clamp(uBoost * light * rim, 0.0, 1.0) * cov;
+        float t = clamp(1.0 - X / uBand.x, 0.0, 1.0);
+        if (t > 0.0) {
+            float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
+            float2 bend = n * (uBand.y * (0.25 * t + 0.75 * curve) * uBackScale);
+            float3 lens = toStraight(sampleB(uv + bend, 1.0));
+            lens.r = toStraight(sampleB(uv + bend * 1.18, 1.0)).r;
+            lens.b = toStraight(sampleB(uv + bend * 0.82, 1.0)).b;
+            lens = lens * uBand.z + uBand.w;
+            res.rgb = mix(res.rgb, lens * res.a, uBoost * solid * 0.85 * smoothstep(0.0, 0.75, t));
+            float side = pow(1.0 - abs(facing), 1.5);
+            res.rgb *= 1.0 - uBoost * 0.45 * t * t * side;
+        }
+        float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);
+        float line = 1.0 - smoothstep(0.6, 1.7, X);
+        float bloom = exp(-X / 3.5);
+        float sheen = 0.07 * (1.0 - smoothstep(-0.9, 0.2, (P.y - uEl[0].y) / max(uEl[0].w, 1e-4)));
+        float a = uBoost * (line * (0.06 + 1.05 * power) + 0.42 * bloom * power + sheen * solid);
+        a = clamp(a, 0.0, 1.0) * cov;
         res = float4(a + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
     }
     res = finalizeLiquidOutput(res);

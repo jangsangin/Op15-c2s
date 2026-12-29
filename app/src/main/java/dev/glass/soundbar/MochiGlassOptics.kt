@@ -34,7 +34,7 @@ private val FaceThickDark = saturate(1.5f, 0.3f, 32f / 255f)
 
 // Not from mochi: keeps more of the backdrop colour, for the strength setting.
 private val FaceClearLight = saturate(1.7f, 0.85f, 0.2f)
-private val FaceClearDark = saturate(1.8f, 1.35f, 0.05f)
+private val FaceClearDark = saturate(1.5f, 1.2f, 0.045f)
 
 /** One glass surface. Lengths are dp except [scale], which is backdrop texels per dp. */
 internal data class MochiGlassInput(
@@ -74,7 +74,9 @@ internal object MochiGlassOptics {
 
     private fun edgeWeight(shortEdge: Float) = ((shortEdge - 64f) / 120f).coerceIn(0f, 0.8f)
 
-    private fun blurRadius(thickness: Float) = 8f + 8f * thickness.coerceIn(0f, 1f)
+    /** Stronger glass is clearer glass. The backdrop behind it already has the blur the user chose. */
+    private fun blurRadius(thickness: Float, strength: Float = 0f) =
+        (8f - 6f * strength.coerceIn(0f, 1f)) + 8f * thickness.coerceIn(0f, 1f)
 
     /** How many half-size backdrop levels the widest blur needs. */
     fun maxLod(shortEdge: Float, thickness: Float, scale: Float): Int {
@@ -84,7 +86,7 @@ internal object MochiGlassOptics {
     }
 
     /** How far outside the glass the lens looks, in dp. */
-    fun reach(shortEdge: Float): Float = (max(shortEdge / 4f, 16f) + 14f).coerceAtMost(56f)
+    fun reach(shortEdge: Float): Float = (max(shortEdge / 4f, 16f) + 20f).coerceAtMost(56f)
 
     fun atlasWidth(width: Int, maxLod: Int): Int = max(width, width - (width shr maxLod) + 2 * (maxLod - 1))
 
@@ -156,7 +158,7 @@ internal object MochiGlassOptics {
         put("uOuterAmt", max(h / 4f, 16f) * g.amount)
         put("uOuterInvH", 1f / max(h / 5f, 16f))
         put("uRefrOpacity", 0.6f)
-        put("uBlurRadius", blurRadius(t) * g.scale)
+        put("uBlurRadius", blurRadius(t, boost) * g.scale)
         put("uBlurAlpha", a0, a0 / 2f, a0 / 2f - 0.5f, -0.5f)
         put("uBlurDist", -h / 2f, -1f, 0f, 0f)
         put("uBleedAmt", 0.35f * h)
@@ -165,7 +167,8 @@ internal object MochiGlassOptics {
         put("uBleedOpacity", if (!full) 0f else if (dark) a0 else 0.625f * a0)
         if (dark) put("uBleedDarken", -1f, 1f) else put("uBleedDarken", 1f, 0f)
         rows("uBleed", bleed)
-        put("uBF", filterLod * 0.25f, if (dark) 0.8999f else 0f, if (dark) 0f else 0.8999f, 0.5f)
+        val soft = 1f - 0.85f * boost * (1f - t)
+        put("uBF", filterLod * 0.25f, if (dark) 0.8999f * soft else 0f, if (dark) 0f else 0.8999f * soft, 0.5f * soft)
         out["uBFLod"] = level(filterLod)
         put("uBFEnabled", 1f)
 
@@ -205,6 +208,7 @@ internal object MochiGlassOptics {
         }
         put("uFade", 1f)
         put("uBoost", boost * g.amount)
+        put("uBand", (h * 0.24f).coerceIn(5f, 18f), reach(h) - 2f, if (dark) 1.3f else 1.05f, if (dark) 0.03f else 0.08f)
         return out
     }
 
