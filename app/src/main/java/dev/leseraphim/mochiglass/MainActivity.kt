@@ -78,6 +78,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         MochiApp.onChanged = ::showStatus
+        MochiApp.ping()
         showStatus()
     }
 
@@ -86,13 +87,17 @@ class MainActivity : Activity() {
         super.onStop()
     }
 
-    private fun showStatus() = status.setText(
-        when (MochiApp.status()) {
-            MochiApp.Status.READY -> R.string.status_ready
-            MochiApp.Status.NO_SCOPE -> R.string.status_no_scope
-            MochiApp.Status.OFF -> R.string.status_off
-        },
-    )
+    private fun showStatus() {
+        val drawn = LogProvider.report?.drawn ?: 0
+        status.text = when (MochiApp.status()) {
+            MochiApp.Status.READY ->
+                if (drawn > 0) getString(R.string.status_drawing, drawn) else getString(R.string.status_waiting)
+            MochiApp.Status.NO_ANSWER -> getString(R.string.status_no_answer)
+            MochiApp.Status.FAILED -> getString(R.string.status_failed)
+            MochiApp.Status.NO_SCOPE -> getString(R.string.status_no_scope)
+            MochiApp.Status.OFF -> getString(R.string.status_off)
+        }
+    }
 
     private fun save(next: Settings) {
         settings = next
@@ -123,7 +128,9 @@ class MainActivity : Activity() {
             .setPositiveButton(R.string.restart) { _, _ ->
                 Thread {
                     val ok = runCatching {
-                        ProcessBuilder("su", "-c", "killall com.android.systemui").redirectErrorStream(true).start().waitFor() == 0
+                        val shell = ProcessBuilder("su").redirectErrorStream(true).start()
+                        shell.outputStream.bufferedWriter().use { it.write("killall com.android.systemui\nexit\n") }
+                        shell.waitFor() == 0
                     }.getOrDefault(false)
                     if (!ok) runOnUiThread { toast(R.string.restart_failed) }
                 }.start()
@@ -149,7 +156,7 @@ class MainActivity : Activity() {
         val saved = runCatching {
             contentResolver.openOutputStream(target, "wt")!!.use {
                 val header = "Mochi Glass ${BuildConfig.VERSION_NAME}\n${Build.MODEL} · ${Build.DISPLAY} · API ${Build.VERSION.SDK_INT}\n" +
-                    "status=${MochiApp.status()} $settings\n\n"
+                    "status=${MochiApp.status()} ${LogProvider.report} $settings\n\n"
                 it.write((header + LogProvider.read(this).ifEmpty { "(empty)\n" }).toByteArray())
             }
         }.isSuccess
@@ -228,7 +235,7 @@ class MainActivity : Activity() {
         setTypeface(typeface, style)
     }
 
-    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
 

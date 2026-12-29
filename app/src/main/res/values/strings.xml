@@ -1,7 +1,10 @@
 <resources>
     <string name="app_name">Mochi Glass</string>
     <string name="module_description">제어 센터 타일을 mochi 유리로 그립니다. ColorGlass 없이 동작합니다.</string>
-    <string name="status_ready">LSPosed 연결됨 · 시스템 UI 적용 중</string>
+    <string name="status_drawing">작동 중 · 유리를 그린 타일 %1$d개</string>
+    <string name="status_waiting">시스템 UI에서 실행 중 · 제어 센터를 한 번 열어 주세요</string>
+    <string name="status_no_answer">시스템 UI에 아직 적용되지 않았습니다. 시스템 UI를 다시 시작하거나 재부팅해 주세요.</string>
+    <string name="status_failed">오류로 유리를 껐습니다. 로그를 내보내 확인해 주세요.</string>
     <string name="status_no_scope">LSPosed에서 시스템 UI 범위를 켜 주세요</string>
     <string name="status_off">LSPosed에서 모듈을 켠 뒤 앱을 다시 열어 주세요</string>
     <string name="colorglass_note">ColorGlass가 설치되어 있습니다. 두 모듈이 겹치지 않도록 ColorGlass의 \'제어 센터\'를 꺼 주세요.</string>
@@ -19,7 +22,7 @@
     <string name="section_tools">도구</string>
     <string name="restart">시스템 UI 다시 시작</string>
     <string name="restart_message">화면이 잠깐 꺼졌다 켜집니다. 루트 권한이 필요합니다.</string>
-    <string name="restart_failed">다시 시작하지 못했습니다. 루트 권한을 확인해 주세요.</string>
+    <string name="restart_failed">다시 시작하지 못했습니다. KernelSU에서 Mochi Glass에 루트 권한을 주거나 재부팅해 주세요.</string>
     <string name="cancel">취소</string>
     <string name="log_export">로그 내보내기</string>
     <string name="log_clear">로그 지우기</string>

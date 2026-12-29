@@ -50,11 +50,16 @@ internal data class Settings(
 
 /** The settings inside SystemUI. */
 internal object LiveSettings {
+    const val PING = "ping"
     @Volatile var current = Settings()
         private set
     private var source: SharedPreferences? = null
     // Preferences keep listeners weakly, so this one needs a field.
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, _ -> load(preferences) }
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
+        load(preferences)
+        // The app is open and asks for a sign of life.
+        if (key == null || key == PING) ModuleLog.flush()
+    }
 
     fun connect(preferences: SharedPreferences) {
         source = preferences
@@ -66,6 +71,7 @@ internal object LiveSettings {
         val next = Settings.from(preferences.all)
         if (next == current) return
         current = next
+        ModuleLog.i("Settings: $next")
         Tiles.invalidateAll()
     }
 }

@@ -106,7 +106,10 @@ internal object Backdrop {
         }
         width = view.width
         height = view.height
-        if (missing) Tiles.invalidateAll()
+        if (missing) {
+            ModuleLog.i("Backdrop recorded ${width}x$height amount=$amount")
+            Tiles.invalidateAll()
+        }
     }
 
     /** Switches to another scrim when that one blurs the shade and the tracked one is idle. */

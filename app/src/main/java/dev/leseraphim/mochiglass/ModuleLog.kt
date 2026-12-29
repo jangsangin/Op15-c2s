@@ -15,23 +15,25 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Log of the hooked process, mirrored into the app so it can be exported without LSPosed. */
+/**
+ * Log of the hooked process, mirrored into the app so it can be exported without LSPosed. ColorOS may refuse
+ * to start the app for a log entry, so entries wait here and go out again once the app is open.
+ */
 internal object ModuleLog {
     private const val TAG = "MochiGlass"
-    private const val MAX_PENDING = 60
+    private const val MAX_PENDING = 200
     private val uri = Uri.parse("content://${BuildConfig.APPLICATION_ID}.log")
     private val worker by lazy { HandlerThread("MochiGlassLog").apply { start() }.let { Handler(it.looper) } }
-    private val pending = ArrayList<String>()
-    private var context: Context? = null
+    private val pending = ArrayDeque<String>()
+    @Volatile private var context: Context? = null
 
-    /** Entries wait in memory until SystemUI has a context to send them with. */
+    /** Also writes to the LSPosed log. Set by the module. */
+    var framework: ((Int, String, Throwable?) -> Unit)? = null
+
     fun attach(source: Context) {
-        val waiting = synchronized(pending) {
-            if (context != null) return
-            context = source.applicationContext ?: source
-            pending.toList().also { pending.clear() }
-        }
-        waiting.forEach(::send)
+        if (context != null) return
+        context = source.applicationContext ?: source
+        flush()
     }
 
     fun i(message: String) = write(Log.INFO, message, null)
@@ -40,26 +42,37 @@ internal object ModuleLog {
 
     private fun write(priority: Int, message: String, error: Throwable?) {
         val details = error?.let { "\n" + it.stackTraceToString() }.orEmpty()
-        Log.println(priority, TAG, message + details)
+        framework?.let { runCatching { it(priority, message, error) } } ?: Log.println(priority, TAG, message + details)
         val level = when (priority) { Log.ERROR -> "E"; Log.WARN -> "W"; else -> "I" }
         val time = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
-        val entry = "$time v${BuildConfig.VERSION_NAME} pid=${Process.myPid()} $level $message$details\n"
-        val ready = synchronized(pending) {
-            if (context == null && pending.size < MAX_PENDING) pending.add(entry)
-            context != null
+        synchronized(pending) {
+            if (pending.size >= MAX_PENDING) pending.removeFirst()
+            pending.addLast("$time v${BuildConfig.VERSION_NAME} pid=${Process.myPid()} $level $message$details\n")
         }
-        if (ready) send(entry)
+        flush()
     }
 
-    private fun send(entry: String) {
+    /** Sends everything that has not arrived yet, with the current state for the app's status line. */
+    fun flush() {
         val target = context ?: return
         worker.post {
+            val batch = synchronized(pending) { pending.toList() }
             runCatching {
-                target.contentResolver.call(uri, "append", null, Bundle().apply { putString("entry", entry) })
-            }.onFailure { Log.w(TAG, "Log entry not delivered", it) }
+                target.contentResolver.call(uri, "append", null, Bundle().apply {
+                    putString("entry", batch.joinToString(""))
+                    putString("version", BuildConfig.VERSION_NAME)
+                    putInt("drawn", Tiles.drawnCount)
+                    putBoolean("failed", GlassEngine.failed)
+                })
+            }.onSuccess {
+                synchronized(pending) { repeat(batch.size) { if (pending.isNotEmpty()) pending.removeFirst() } }
+            }.onFailure { Log.w(TAG, "Log not delivered yet", it) }
         }
     }
 }
+
+/** What SystemUI reported last. */
+internal data class Report(val version: String, val drawn: Int, val failed: Boolean)
 
 /** Accepts entries from SystemUI only. */
 class LogProvider : ContentProvider() {
@@ -70,7 +83,11 @@ class LogProvider : ContentProvider() {
         val allowed = uid == Process.myUid() ||
             context!!.packageManager.getPackagesForUid(uid)?.contains("com.android.systemui") == true
         if (!allowed) throw SecurityException("Only SystemUI can write the log")
-        if (method == "append") extras?.getString("entry")?.let { append(context!!, it.takeLast(16_384)) }
+        if (method == "append" && extras != null) {
+            extras.getString("entry")?.takeIf { it.isNotEmpty() }?.let { append(context!!, it.takeLast(65_536)) }
+            report = Report(extras.getString("version").orEmpty(), extras.getInt("drawn"), extras.getBoolean("failed"))
+            MochiApp.notifyChanged()
+        }
         return null
     }
 
@@ -81,6 +98,10 @@ class LogProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
 
     companion object {
+        /** Null until SystemUI has answered since this app process started. */
+        @Volatile internal var report: Report? = null
+            private set
+
         private const val MAX_BYTES = 256 * 1024L
         private val lock = Any()
 

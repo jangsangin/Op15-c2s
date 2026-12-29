@@ -19,6 +19,7 @@ class MochiApp : Application(), XposedServiceHelper.OnServiceListener {
     override fun onServiceBind(service: XposedService) {
         Companion.service = service
         publish(Settings.local(this))
+        ping()
         notifyChanged()
     }
 
@@ -27,11 +28,7 @@ class MochiApp : Application(), XposedServiceHelper.OnServiceListener {
         notifyChanged()
     }
 
-    private fun notifyChanged() {
-        Handler(Looper.getMainLooper()).post { onChanged?.invoke() }
-    }
-
-    internal enum class Status { READY, NO_SCOPE, OFF }
+    internal enum class Status { READY, NO_ANSWER, FAILED, NO_SCOPE, OFF }
 
     internal companion object {
         private var instance: MochiApp? = null
@@ -41,7 +38,24 @@ class MochiApp : Application(), XposedServiceHelper.OnServiceListener {
         fun status(): Status {
             val connection = service ?: return Status.OFF
             val scope = runCatching { connection.scope }.getOrElse { return Status.OFF }
-            return if ("com.android.systemui" in scope) Status.READY else Status.NO_SCOPE
+            if ("com.android.systemui" !in scope) return Status.NO_SCOPE
+            val report = LogProvider.report ?: return Status.NO_ANSWER
+            // After an update the old code keeps running until SystemUI restarts.
+            if (report.version != BuildConfig.VERSION_NAME) return Status.NO_ANSWER
+            return if (report.failed) Status.FAILED else Status.READY
+        }
+
+        fun notifyChanged() {
+            Handler(Looper.getMainLooper()).post { onChanged?.invoke() }
+        }
+
+        /** SystemUI answers this through [LogProvider]. */
+        fun ping() {
+            val connection = service ?: return
+            runCatching {
+                connection.getRemotePreferences(Settings.GROUP).edit()
+                    .putLong(LiveSettings.PING, System.currentTimeMillis()).apply()
+            }.onFailure { Log.w("MochiGlass", "Ping not delivered", it) }
         }
 
         fun save(context: Context, settings: Settings) {

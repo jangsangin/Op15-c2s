@@ -45,6 +45,11 @@ internal object Tiles {
 
     private val tiles = WeakHashMap<Drawable, Tile>()
     private val rejected = WeakHashMap<Drawable, Boolean>()
+    private val reported = HashSet<String>()
+
+    /** Tiles that have shown glass since SystemUI started. */
+    @Volatile var drawnCount = 0
+        private set
     private val handler by lazy { Handler(Looper.getMainLooper()) }
 
     // Media cards outside Quick Settings are left out: the lock screen shows them without the shade backdrop.
@@ -87,7 +92,6 @@ internal object Tiles {
         if (bounds.width() <= 1 || bounds.height() <= 1) return false
         val tile = find(drawable) ?: return false
         val host = tile.host.get() ?: return false
-        ModuleLog.attach(host.context)
 
         val density = host.resources.displayMetrics.density.coerceAtLeast(1f)
         val width = bounds.width().toFloat()
@@ -106,8 +110,13 @@ internal object Tiles {
             amount = 1f,
             glow = TouchEffects.glowFor(drawable, dark),
         )
+        val before = tile.drawn
         tile.drawn = GlassEngine.draw(drawable, canvas, host, bounds, surface)
         if (tile.drawn) follow(tile, host)
+        if (tile.drawn && !before) {
+            drawnCount++
+            describe("Glass on ${tile.role}", host, "${bounds.width()}x${bounds.height()}")
+        }
         return tile.drawn
     }
 
@@ -155,8 +164,16 @@ internal object Tiles {
         } else if (host == null || host.isAttachedToWindow) {
             // Before that its parents are unknown, so decide again on a later frame.
             rejected[drawable] = true
+            if (host != null) describe("Not a Control Center tile", host, callbackNames(drawable).joinToString("<"))
+            else if (reported.add("no host")) ModuleLog.w("Blur drawable without a view: proxy=${proxy?.javaClass?.name}")
         }
         return tile
+    }
+
+    /** Names each kind of surface once, to see how this ROM builds Control Center. */
+    private fun describe(result: String, host: View, extra: String) {
+        val chain = ancestors(host, 7).joinToString(" < ") { it.javaClass.name.removePrefix("com.oplus.systemui.") }
+        if (reported.size < 60 && reported.add("$result $chain")) ModuleLog.i("$result [$extra] $chain")
     }
 
     private fun classify(drawable: Drawable, proxy: Any, host: View): Tile? {

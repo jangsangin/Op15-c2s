@@ -2,9 +2,12 @@
 
 package dev.leseraphim.mochiglass
 
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +18,9 @@ class MochiModule : XposedModule() {
     override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
         if (param.packageName != "com.android.systemui") return
         val loader = param.classLoader
+        ModuleLog.framework = { priority, message, error -> log(priority, "MochiGlass", message, error) }
+        ModuleLog.i("Loaded into SystemUI")
+        attachLog(0)
         step("settings") { LiveSettings.connect(getRemotePreferences(Settings.GROUP)) }
 
         step("tiles") {
@@ -101,6 +107,16 @@ class MochiModule : XposedModule() {
             isDaemon = true
             start()
         }
+    }
+
+    /** The application object only exists after this callback, so look for it from the message queue. */
+    private fun attachLog(attempt: Int) {
+        Handler(Looper.getMainLooper()).postDelayed({
+            val application = runCatching {
+                Class.forName("android.app.ActivityThread").getDeclaredMethod("currentApplication").invoke(null) as? Context
+            }.getOrNull()
+            if (application != null) ModuleLog.attach(application) else if (attempt < 20) attachLog(attempt + 1)
+        }, if (attempt == 0) 0L else 500L)
     }
 
     /** Skips the stock drawing when [handled] returns true. */
