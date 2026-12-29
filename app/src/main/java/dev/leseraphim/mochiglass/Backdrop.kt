@@ -38,8 +38,12 @@ internal object Backdrop {
     private val hostToGlobal = Matrix()
     private val globalToHost = Matrix()
 
+    @Volatile private var recording = false
+    @Volatile private var corrections = 0
+
     private var lastReason = ""
     private var reasons = 0
+    private var lastState = ""
 
     fun onControllerUpdated(controller: Any) {
         val scrims = Reflect.call(controller, "getScrimController") ?: return
@@ -98,16 +102,23 @@ internal object Backdrop {
         }
         val missing = !node.hasDisplayList() || width != view.width || height != view.height
         node.setPosition(0, 0, view.width, view.height)
-        val recording = node.beginRecording(view.width, view.height)
+        val target = node.beginRecording(view.width, view.height)
+        recording = true
         try {
-            drawOriginal(recording)
+            drawOriginal(target)
         } finally {
+            recording = false
             node.endRecording()
         }
         width = view.width
         height = view.height
         if (missing) {
-            ModuleLog.i("Backdrop recorded ${width}x$height amount=$amount")
+            val blur = blurBase?.get()
+            val state = "source=${source.javaClass.simpleName} blur=${blur?.javaClass?.simpleName} at=${surfaceRect?.toShortString()}"
+            if (state != lastState) {
+                lastState = state
+                ModuleLog.i("Backdrop recorded ${width}x$height $state")
+            }
             Tiles.invalidateAll()
         }
     }
@@ -171,13 +182,29 @@ internal object Backdrop {
     private fun name(view: View): String =
         runCatching { view.resources.getResourceEntryName(view.id) }.getOrDefault(view.javaClass.simpleName)
 
-    /** Tiles replay the recording at their own position. Keep the blur from taking that as its own. */
+    /** A blur that draws during the recording is the one behind the shade, whatever the scrim wraps it in. */
+    fun onBlurDraw(base: Any) {
+        if (recording && blurBase?.get() !== base) blurBase = WeakReference(base)
+    }
+
+    /** ColorOS hands out the blur of a view here, which can happen before the first recording. */
+    fun onBlurCreated(proxy: Any, blur: Any) {
+        if (Reflect.call(proxy, "getView") !== scrim?.get()) return
+        unwrap(blur, 0)?.let { blurBase = WeakReference(it) }
+    }
+
+    /**
+     * Tiles replay the recording at their own position, and the blur would take the last one as its own.
+     * It then spreads a tile-sized piece of the screen over the whole shade, which looks like a flat colour.
+     */
     fun guardPosition(base: Any, rect: Rect) {
         if (base !== blurBase?.get()) return
         val expected = surfaceRect ?: return
         // An empty rectangle tells the blur that it left the screen, so let that through.
         if (rect.width() <= 0 || rect.height() <= 0 || expected.width() <= 0 || expected.height() <= 0) return
-        if (rect != expected) rect.set(expected)
+        if (rect == expected) return
+        if (corrections++ == 0) ModuleLog.i("Blur position kept at ${expected.toShortString()}, was ${rect.toShortString()}")
+        rect.set(expected)
     }
 
     private fun findBlur(view: View, source: Drawable): Any? {

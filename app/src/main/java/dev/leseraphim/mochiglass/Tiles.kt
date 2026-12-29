@@ -23,6 +23,7 @@ internal object Tiles {
     private class Tile(val host: WeakReference<View>, val proxy: Any, val role: Role, val dialog: Boolean) {
         var tracker: Tracker? = null
         var drawn = false
+        var counted = false
     }
 
     /** Redraws a tile when it moves over the backdrop, which does not invalidate it by itself. */
@@ -110,10 +111,10 @@ internal object Tiles {
             amount = 1f,
             glow = TouchEffects.glowFor(drawable, dark),
         )
-        val before = tile.drawn
         tile.drawn = GlassEngine.draw(drawable, canvas, host, bounds, surface)
         if (tile.drawn) follow(tile, host)
-        if (tile.drawn && !before) {
+        if (tile.drawn && !tile.counted) {
+            tile.counted = true
             drawnCount++
             describe("Glass on ${tile.role}", host, "${bounds.width()}x${bounds.height()}")
         }

@@ -79,6 +79,27 @@ class MochiModule : XposedModule() {
                 }
             }
         }
+        step("blur drawing") {
+            val type = Class.forName("com.oplus.posteffect.drawable.BaseDrawable", false, loader)
+            hook(type.getDeclaredMethod("draw", Canvas::class.java)).intercept { chain ->
+                guard("blur drawing") { Backdrop.onBlurDraw(chain.thisObject!!) }
+                chain.proceed()
+            }
+        }
+        step("blur creation") {
+            val type = Class.forName("com.oplusos.systemui.common.blurability.ViewBlurProxy", false, loader)
+            val methods = type.declaredMethods.filter {
+                it.name == "getBlurDrawable" && it.parameterCount == 1 || it.name == "getStackBlurDrawable" && it.parameterCount == 2
+            }
+            check(methods.isNotEmpty()) { "getBlurDrawable missing" }
+            methods.forEach { method ->
+                hook(method).intercept { chain ->
+                    val result = chain.proceed()
+                    if (result != null) guard("blur creation") { Backdrop.onBlurCreated(chain.thisObject!!, result) }
+                    result
+                }
+            }
+        }
         step("touch") {
             val method = ViewGroup::class.java.getDeclaredMethod("dispatchTouchEvent", MotionEvent::class.java)
             hook(method).intercept { chain ->
