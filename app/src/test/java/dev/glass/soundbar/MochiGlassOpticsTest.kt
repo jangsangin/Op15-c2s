@@ -86,8 +86,17 @@ class MochiGlassOpticsTest {
         assertEquals(1f, mode(dark = false, labels = true), 0f)
         assertEquals(2f, mode(dark = false, labels = false), 0f)
         assertEquals(1f, mode(dark = true, labels = false), 0f)
-        val off = PanelSettings(mochiGlassEngine = true, mochiClearFolders = false)
+        val off = PanelSettings(mochiGlassEngine = true, mochiClearFolders = true, mochiDarkTint = 0.3f)
         assertEquals(off, PanelSettingsJson.decode(PanelSettingsJson.encode(off)).getOrThrow())
+    }
+
+    @Test fun darkTintReachesTheGlassAsFilm() {
+        val clear = input(62f, 62f, 31f, true)
+        assertEquals(0f, MochiGlassOptics.uniforms(clear).getValue("uFilm")[0], 0f)
+        assertEquals(0.4f, MochiGlassOptics.uniforms(clear.copy(look = clear.look.copy(film = 0.5f))).getValue("uFilm")[0], 1e-6f)
+        val settings = PanelSettings(mochiGlassEngine = true, mochiDarkTint = 0.3f)
+        assertEquals(0.3f, settings.effectiveOpticalParams().mochiDarkTint, 0f)
+        assertEquals(0f, settings.copy(mochiGlassEngine = false).effectiveOpticalParams().mochiDarkTint, 0f)
     }
 
     @Test fun tiltLightRestsAtTheUsualPlaceAndStaysInRange() {

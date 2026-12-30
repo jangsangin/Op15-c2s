@@ -666,7 +666,7 @@ internal object NativeLiquidGlass {
                 width = w, height = h, radius = radius, density = density, dark = glassNight,
                 // The clear-to-tinted slider: its lower half removes the veil, its upper half thickens it.
                 thickness = veilLevel - 1f,
-                look = mochiLook(target, veilLevel, glassNight),
+                look = mochiLook(target, veilLevel, glassNight).copy(film = if (night) target.opticalParams.mochiDarkTint else 0f),
                 strength = target.opticalParams.mochiStrength,
                 // Only the surface's own colour. The material brings its own veil.
                 tint = when {
@@ -808,10 +808,12 @@ internal object NativeLiquidGlass {
             mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
                 // Folders and category boxes hold only icons. The clear button has a label and keeps its glass.
                 .let {
-                    val hollow = target.scope == LiquidGlassScope.LAUNCHER && target.opticalParams.mochiClearFolders
-                    // The app drawer dims the wallpaper after this backdrop was taken, and the open middle shows it dimmed.
-                    val inDrawer = hollow && host.javaClass.simpleName == "OplusCategoryIconContainer"
-                    it.copy(hollow = hollow, look = if (inDrawer) it.look.dimmedLikeDrawer(state.night) else it.look)
+                    val folder = target.scope == LiquidGlassScope.LAUNCHER
+                    val hollow = folder && target.opticalParams.mochiClearFolders
+                    // The app drawer dims the wallpaper after this backdrop was taken. Match what lies around the glass.
+                    val inDrawer = folder && host.javaClass.simpleName == "OplusCategoryIconContainer"
+                    // Icons need no protection from a bright backdrop, and a darker folder would stand out.
+                    it.copy(hollow = hollow, adaptive = it.adaptive && !folder, look = if (inDrawer) it.look.dimmedLikeDrawer(state.night) else it.look)
                 }
                 .let(MochiGlassEngine::backdropEffect)?.let { effect ->
                 renderer.lastState = state
@@ -851,7 +853,7 @@ internal object NativeLiquidGlass {
             width = w, height = h, radius = radius, density = density, dark = glassNight,
             thickness = veilLevel - 1f,
             strength = target.opticalParams.mochiStrength,
-            look = mochiLook(target, veilLevel, glassNight),
+            look = mochiLook(target, veilLevel, glassNight).copy(film = if (night) target.opticalParams.mochiDarkTint else 0f),
             tint = systemUiGlassTint(
                 sampledTintArgb, target.scope, target.role, target.opacityScale,
                 whiteVeilEnabled = false, night = glassNight,

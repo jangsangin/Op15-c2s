@@ -50,6 +50,8 @@ internal data class MochiLook(
     val contrast: Float = 1f,
     val rim: Float = 1f,
     val rimWidth: Float = 1f,
+    /** Tinted-window film, 0 to 1. */
+    val film: Float = 0f,
 ) {
     /** Measured on ColorOS 17 screenshots: 0.57 of the wallpaper plus 0.05 in dark mode, slightly more in light mode. */
     fun dimmedLikeDrawer(night: Boolean): MochiLook {
@@ -304,6 +306,8 @@ internal object MochiGlassOptics {
             0.02f,
         )
         put("uHollow", if (g.hollow) 1f else 0f)
+        put("uBody", (0.32f * deep * look.refraction * g.amount).coerceIn(0f, 0.45f))
+        put("uFilm", 0.8f * look.film.coerceIn(0f, 1f))
         put("uLight", g.lightX, g.lightY)
         put("uAdapt", if (!g.adaptive) 0f else if (dark || g.lightLabels) 1f else 2f)
         put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.09f * deep + 0.3f * look.dispersion)

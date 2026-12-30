@@ -611,7 +611,7 @@ private enum class SystemUiGlassSwitchRow {
 private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
 private enum class GlassMotionRow(val needsMochi: Boolean = false) {
     CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE,
-    MOCHI_STRENGTH(true), MOCHI_CLEAR_FOLDERS(true), MOCHI_ADAPTIVE(true), MOCHI_TILT(true), MOCHI_MATERIALIZE(true),
+    MOCHI_STRENGTH(true), MOCHI_DARK_TINT(true), MOCHI_CLEAR_FOLDERS(true), MOCHI_ADAPTIVE(true), MOCHI_TILT(true), MOCHI_MATERIALIZE(true),
 }
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
@@ -638,6 +638,7 @@ internal fun SystemUiLiquidGlassSection(
 ) {
     var radiusDp by remember(settings.glassCornerRadiusDp) { mutableStateOf(settings.glassCornerRadiusDp) }
     var mochiStrength by remember(settings.mochiGlassStrength) { mutableStateOf(settings.mochiGlassStrength) }
+    var mochiDarkTint by remember(settings.mochiDarkTint) { mutableStateOf(settings.mochiDarkTint) }
     Ios27ListSection(title = stringResource(R.string.section_liquid_glass_switches)) {
         SettingsListRows(SystemUiGlassSwitchRow.entries) { row ->
             when (row) {
@@ -765,6 +766,17 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_mochi_materialize),
                     checked = settings.mochiMaterialize,
                 ) { onChange(settings.copy(mochiMaterialize = it)) }
+                GlassMotionRow.MOCHI_DARK_TINT -> SettingsSlider(
+                    title = stringResource(R.string.slider_mochi_dark_tint, (mochiDarkTint * 100f).roundToInt()),
+                    value = mochiDarkTint,
+                    defaultValue = PanelSettings.DEFAULT_MOCHI_DARK_TINT,
+                    onValueChange = { mochiDarkTint = it.coerceIn(0f, 1f) },
+                    onValueChangeFinished = { onChange(settings.copy(mochiDarkTint = mochiDarkTint)) },
+                    onReset = {
+                        mochiDarkTint = PanelSettings.DEFAULT_MOCHI_DARK_TINT
+                        onChange(settings.copy(mochiDarkTint = PanelSettings.DEFAULT_MOCHI_DARK_TINT))
+                    },
+                )
                 GlassMotionRow.MOCHI_STRENGTH -> SettingsSlider(
                     title = stringResource(R.string.slider_mochi_glass_strength, (mochiStrength * 100f).roundToInt()),
                     value = mochiStrength,

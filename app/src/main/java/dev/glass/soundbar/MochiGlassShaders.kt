@@ -291,6 +291,16 @@ uniform float2 uLight;
 // 0 is off, 1 protects light labels, 2 protects dark ones.
 uniform float uAdapt;
 uniform float uHollow;
+// How strongly the whole body magnifies, fading to nothing at the edge.
+uniform float uBody;
+// Darkness of a tinted-window film, 0 to 1.
+uniform float uFilm;
+
+// Darkens like film on a window: colours stay, shadows deepen, and nothing turns grey.
+float3 filmed(float3 c, float k) {
+    float l = clamp(dot(c, float3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    return c * (1.0 - k) * mix(1.0, 0.7 + 0.3 * l, k);
+}
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -346,8 +356,15 @@ half4 main(float2 coord) {
         float3 light = mix(float3(1.0), clamp(behind * 1.5 + 0.4, 0.0, 1.0), 0.5);
         return half4(float4(light * a, a) * uFade);
     }
-    // Gain and lift from the average brightness behind the whole surface.
-    float2 adapt = float2(1.0, 0.0);
+    if (uBody > 0.0) {
+        float2 fromMid = P - uEl[0].xy;
+        float2 q = fromMid / max(uEl[0].zw, float2(1e-3));
+        q *= q;
+        float w = clamp(1.0 - length(q), 0.0, 1.0);
+        uv -= fromMid * (uBody * w * w * (3.0 - 2.0 * w) * uBackScale);
+    }
+    // Gain, lift and film from the average brightness behind the whole surface.
+    float3 adapt = float3(1.0, 0.0, uFilm);
     if (uAdapt > 0.5) {
         float2 mid = (uEl[0].xy - uBackOrigin) * uBackScale;
         float2 off = uEl[0].zw * 0.5 * uBackScale;
@@ -357,8 +374,7 @@ half4 main(float2 coord) {
             + toStraight(roughB(mid + float2(off.x, -off.y), lod)) + toStraight(roughB(mid + float2(-off.x, off.y), lod));
         float bright = dot(sum * 0.2, float3(0.2126, 0.7152, 0.0722));
         if (uAdapt < 1.5) {
-            adapt.x = mix(1.0, 0.58, smoothstep(0.35, 0.85, bright));
-            adapt.y = 0.04 * (1.0 - smoothstep(0.0, 0.2, bright));
+            adapt.z = 1.0 - (1.0 - uFilm) * (1.0 - 0.45 * smoothstep(0.3, 0.85, bright));
         } else {
             adapt.y = 0.35 * (1.0 - smoothstep(0.15, 0.6, bright));
             adapt.x = 1.0 - adapt.y;
@@ -484,7 +500,7 @@ half4 main(float2 coord) {
         float3 u = clamp(res.rgb / max(res.a, 1e-4), -0.75, uClampLimit);
         res.rgb = u * res.a;
     }
-    res.rgb = res.rgb * adapt.x + adapt.y * res.a;
+    res.rgb = (filmed(res.rgb / max(res.a, 1e-4), adapt.z) * adapt.x + adapt.y) * res.a;
     if (tA > 0.0) {
         float3 dst = res.rgb;
         if (res.a < 0.9999) {
@@ -561,17 +577,17 @@ half4 main(float2 coord) {
         float t = clamp(1.0 - X / uBand.x, 0.0, 1.0);
         if (t > 0.0 && solid > 0.01) {
             float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
-            float2 bend = n * (uBand.y * (0.2 * t + 0.8 * curve) * uBackScale);
+            float2 bend = n * (uBand.y * (0.2 * t * t + 0.8 * curve) * uBackScale);
             float4 mid = sampleB(uv + bend, 0.5);
             float4 far = sampleB(uv + bend * (1.0 + uRim.z), 0.5);
             float4 near = sampleB(uv + bend * (1.0 - uRim.z), 0.5);
             float3 lens = float3(toStraight(far).r, toStraight(mid).g, toStraight(near).b);
             // Same colours as the flat middle, so the band has no visible inner frame.
-            lens = faceMatrix(lens) * (1.0 + (uBand.z - 1.0) * t) + uBand.w * t;
-            lens = lens * adapt.x + adapt.y;
+            lens = faceMatrix(lens) * (1.0 + (uBand.z - 1.0) * t * t) + uBand.w * t * t;
+            lens = filmed(lens, adapt.z) * adapt.x + adapt.y;
             // Where the backdrop ends there is nothing to bend in.
             float known = smoothstep(0.1, 0.6, min(mid.a, min(far.a, near.a)));
-            res.rgb = mix(res.rgb, lens * res.a, known * min(uBoost * 1.4, 1.0) * solid * smoothstep(0.0, 0.35, t));
+            res.rgb = mix(res.rgb, lens * res.a, known * min(uBoost * 1.4, 1.0) * solid * smoothstep(0.0, 0.8, t));
             res.rgb *= 1.0 - uBoost * 0.08 * t * t * (1.0 - abs(facing)) * solid;
         }
         float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);

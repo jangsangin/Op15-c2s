@@ -55,6 +55,7 @@
     <string name="switch_glass_press_deform">누를 때 탄성 변형</string>
     <string name="switch_mochi_glass_engine">시스템 UI와 홈 화면에 mochi 유리 사용 (실험)</string>
     <string name="slider_mochi_glass_strength">mochi 유리 효과 세기 · %1$d%%</string>
+    <string name="slider_mochi_dark_tint">다크 모드 썬팅 농도 · %1$d%%</string>
     <string name="switch_mochi_clear_folders">폴더 안쪽 완전히 투명하게</string>
     <string name="switch_mochi_adaptive">배경 밝기에 맞춰 자동 조절 (실험)</string>
     <string name="switch_mochi_tilt_light">기울이면 움직이는 빛 (실험)</string>
