@@ -59,6 +59,22 @@ class MochiGlassOpticsTest {
         assertEquals(0f, MochiGlassOptics.uniforms(input(62f, 62f, 31f)).getValue("uAdapt")[0], 0f)
     }
 
+    @Test fun tiltLightIsTheSameInEveryOrientation() {
+        val upright = GlassTilt.angle(1f, 7f, 0)
+        assertEquals(upright, GlassTilt.angle(7f, -1f, 1), 0.001f)
+        assertEquals(upright, GlassTilt.angle(-1f, -7f, 2), 0.001f)
+        assertEquals(upright, GlassTilt.angle(-7f, 1f, 3), 0.001f)
+    }
+
+    @Test fun clearGlassLooksTheSameInLightAndDarkMode() {
+        for ((w, h) in listOf(170f to 80f, 80f to 170f)) {
+            fun look(dark: Boolean) = MochiGlassOptics.uniforms(input(w, h, 28f, dark).copy(look = MochiLook(clarity = 1f)))
+            for (name in listOf("uFace0", "uBand", "uRim", "uLumaComp", "uBleedOpacity", "uInnerAmt", "uBlurRadius")) {
+                assertEquals(name, look(true).getValue(name).toList(), look(false).getValue(name).toList())
+            }
+        }
+    }
+
     @Test fun whiteLabelsStayProtectedInLightMode() {
         fun mode(dark: Boolean, labels: Boolean) =
             MochiGlassOptics.uniforms(input(62f, 62f, 31f, dark).copy(adaptive = true, lightLabels = labels)).getValue("uAdapt")[0]
@@ -100,6 +116,13 @@ class MochiGlassOpticsTest {
     @Test fun launcherToneBelongsToTheVeil() {
         assertEquals(MochiLook(clarity = 1f), MochiLook(clarity = 1f).toned(1.35f, 0.78f))
         assertEquals(0.78f, MochiLook().toned(1.35f, 0.78f).brightness, 0.0001f)
+    }
+
+    @Test fun drawerEdgeMatchesTheDimmedWallpaper() {
+        val look = MochiLook(clarity = 1f).dimmedLikeDrawer(night = true)
+        val face = MochiGlassOptics.uniforms(input(140f, 140f, 30f).copy(look = look)).getValue("uFace0")
+        assertEquals(0.57f, face[0], 0.001f)
+        assertEquals(0.05f, face[3], 0.001f)
     }
 
     @Test fun lensLooksInwardsWithoutAnOutsideBackdrop() {

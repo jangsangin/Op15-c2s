@@ -51,6 +51,14 @@ internal data class MochiLook(
     val rim: Float = 1f,
     val rimWidth: Float = 1f,
 ) {
+    /** Measured on ColorOS 17 screenshots: 0.57 of the wallpaper plus 0.05 in dark mode, slightly more in light mode. */
+    fun dimmedLikeDrawer(night: Boolean): MochiLook {
+        val lift = if (night) 0.05f else 0.055f
+        val gain = if (night) 0.57f else 0.62f
+        val flat = 1f - 2f * lift
+        return copy(brightness = brightness * gain / flat, contrast = contrast * flat)
+    }
+
     fun toned(saturation: Float, brightness: Float): MochiLook {
         val veil = 1f - clarity.coerceIn(0f, 1f)
         return copy(
@@ -292,8 +300,8 @@ internal object MochiGlassOptics {
             "uBand",
             (min(h * 0.17f, 6f + 6f * boost) * look.bevel).coerceIn(1.5f, max(h * 0.5f, 1.5f)),
             (if (g.seesOutside) reach(h) - 2f else -0.45f * h) * (0.25f + 0.75f * deep) * look.refraction * g.amount,
-            if (dark) 1.06f + 0.08f * deep else 1.03f,
-            if (dark) 0.02f else 0.03f,
+            1.06f + 0.08f * deep,
+            0.02f,
         )
         put("uHollow", if (g.hollow) 1f else 0f)
         put("uLight", g.lightX, g.lightY)

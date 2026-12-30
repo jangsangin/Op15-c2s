@@ -18,13 +18,13 @@ internal object LockscreenPanelGlass {
     val role = LiquidGlassSurfaceRole.PANEL
 }
 
-internal enum class LiquidGlassScope(val usesCapturedScrim: Boolean = false) {
+internal enum class LiquidGlassScope(val usesCapturedScrim: Boolean = false, val hasLightLabels: Boolean = false) {
     VOLUME,
     NOTIFICATION(usesCapturedScrim = true),
-    CONTROL_CENTER(usesCapturedScrim = true),
+    CONTROL_CENTER(usesCapturedScrim = true, hasLightLabels = true),
     LOCKSCREEN(usesCapturedScrim = true),
-    RECENTS,
-    LAUNCHER,
+    RECENTS(hasLightLabels = true),
+    LAUNCHER(hasLightLabels = true),
 }
 
 /** Real-time AGSL optical renderer for SystemUI volume, notification, and control center surfaces (iOS 26 & iOS 27). */
@@ -651,24 +651,27 @@ internal object NativeLiquidGlass {
         } else 0
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             val night = host.resources.configuration.isNightModeActive
+            // ColorOS keeps these labels white in light mode as well, so one material serves both modes.
+            val lightLabels = target.scope.hasLightLabels
+            val glassNight = night || lightLabels
             val volume = target.scope == LiquidGlassScope.VOLUME
             val inShade = target.scope == LiquidGlassScope.CONTROL_CENTER || target.scope == LiquidGlassScope.NOTIFICATION
             // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
             val veilLevel = if (volume && target.tintEnabled) 1f else MochiLook.veilLevel(
                 target.opticalParams, target.opacityScale,
-                LiquidGlassParams.ios27TintProfile(0.5f, night, LiquidGlassSurfaceRole.PANEL).veilAlpha,
+                LiquidGlassParams.ios27TintProfile(0.5f, glassNight, LiquidGlassSurfaceRole.PANEL).veilAlpha,
             )
             val surface = MochiGlassEngine.Surface(
-                width = w, height = h, radius = radius, density = density, dark = night,
+                width = w, height = h, radius = radius, density = density, dark = glassNight,
                 // The clear-to-tinted slider: its lower half removes the veil, its upper half thickens it.
                 thickness = veilLevel - 1f,
-                look = mochiLook(target, veilLevel, night),
+                look = mochiLook(target, veilLevel, glassNight),
                 strength = target.opticalParams.mochiStrength,
                 // Only the surface's own colour. The material brings its own veil.
                 tint = when {
                     !volume -> systemUiGlassTint(
                         sampledTintArgb, target.scope, target.role, target.opacityScale,
-                        whiteVeilEnabled = false, night = night,
+                        whiteVeilEnabled = false, night = glassNight,
                     )
                     target.tintEnabled -> LiquidGlassParams
                         .ios27Spec(target.role, night, target.tone, true, target.opacityScale)
@@ -676,10 +679,9 @@ internal object NativeLiquidGlass {
                     else -> floatArrayOf(0f, 0f, 0f, 0f)
                 },
                 amount = amount,
-                glow = GlassTouchEffects.glowFor(drawable, night),
+                glow = GlassTouchEffects.glowFor(drawable, glassNight),
                 adaptive = target.opticalParams.mochiAdaptive,
-                lightLabels = target.scope == LiquidGlassScope.CONTROL_CENTER || target.scope == LiquidGlassScope.LAUNCHER ||
-                    target.scope == LiquidGlassScope.RECENTS,
+                lightLabels = lightLabels,
                 // Both follow the shade. The lock screen has its own backdrop, which they know nothing about.
                 tiltLight = target.opticalParams.mochiTiltLight && inShade,
                 materialize = target.opticalParams.mochiMaterialize && inShade,
@@ -804,7 +806,12 @@ internal object NativeLiquidGlass {
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
                 // Folders and category boxes hold only icons. The clear button has a label and keeps its glass.
-                .copy(hollow = target.scope == LiquidGlassScope.LAUNCHER && target.opticalParams.mochiClearFolders)
+                .let {
+                    val hollow = target.scope == LiquidGlassScope.LAUNCHER && target.opticalParams.mochiClearFolders
+                    // The app drawer dims the wallpaper after this backdrop was taken, and the open middle shows it dimmed.
+                    val inDrawer = hollow && host.javaClass.simpleName == "OplusCategoryIconContainer"
+                    it.copy(hollow = hollow, look = if (inDrawer) it.look.dimmedLikeDrawer(state.night) else it.look)
+                }
                 .let(MochiGlassEngine::backdropEffect)?.let { effect ->
                 renderer.lastState = state
                 renderer.backdropEffect = effect
@@ -834,18 +841,19 @@ internal object NativeLiquidGlass {
         target: SurfaceTarget, w: Float, h: Float, radius: Float, density: Float, night: Boolean,
         sampledTintArgb: Int, amount: Float,
     ): MochiGlassEngine.Surface {
+        val glassNight = night || target.scope.hasLightLabels
         val veilLevel = MochiLook.veilLevel(
             target.opticalParams, target.opacityScale,
-            LiquidGlassParams.ios27TintProfile(0.5f, night, LiquidGlassSurfaceRole.PANEL).veilAlpha,
+            LiquidGlassParams.ios27TintProfile(0.5f, glassNight, LiquidGlassSurfaceRole.PANEL).veilAlpha,
         )
         return MochiGlassEngine.Surface(
-            width = w, height = h, radius = radius, density = density, dark = night,
+            width = w, height = h, radius = radius, density = density, dark = glassNight,
             thickness = veilLevel - 1f,
             strength = target.opticalParams.mochiStrength,
-            look = mochiLook(target, veilLevel, night),
+            look = mochiLook(target, veilLevel, glassNight),
             tint = systemUiGlassTint(
                 sampledTintArgb, target.scope, target.role, target.opacityScale,
-                whiteVeilEnabled = false, night = night,
+                whiteVeilEnabled = false, night = glassNight,
             ),
             amount = amount,
             glow = GlassGlow.NONE,

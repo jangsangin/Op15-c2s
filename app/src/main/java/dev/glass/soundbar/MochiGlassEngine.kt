@@ -134,7 +134,7 @@ internal object MochiGlassEngine {
         val state = nodes.getOrPut(drawable) { Nodes() }
         if (state.host?.get() !== host) state.host = WeakReference(host)
         val shared = if (surface.materialize) materialized(shadeAmount) else 1f
-        if (surface.tiltLight && backdrop != null) GlassTiltLight.request(host.context)
+        if (surface.tiltLight && backdrop != null) GlassTiltLight.request(host)
         return runCatching {
             // The tile's own blur amount sinks to zero and then reads as full, which would flash at the end.
             // The shared picture already fades with the shade, so the optics stay constant here.
