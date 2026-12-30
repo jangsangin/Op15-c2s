@@ -205,11 +205,11 @@ internal object MochiGlassEngine {
         canvas.drawRenderNode(node)
     }
 
-    private fun directInput(s: Surface, seesOutside: Boolean = false) = input(
+    private fun directInput(s: Surface) = input(
         s, left = 0f, top = 0f, backWidth = ceil(s.width).toInt(), backHeight = ceil(s.height).toInt(),
         validWidth = s.width, validHeight = s.height,
         maxLod = MochiGlassOptics.maxLod(min(s.width, s.height) / s.density, s.thickness, s.density), scale = s.density,
-        seesOutside = seesOutside,
+        seesOutside = false,
     )
 
     private fun directEffect(input: MochiGlassInput): RenderEffect {
@@ -359,18 +359,10 @@ internal object MochiGlassEngine {
     }
 
     private var backdropShader: RuntimeShader? = null
-    private var wallpaperShader: RuntimeShader? = null
-    private var wallpaperFailed = false
     private var backdropFailed = false
 
     /** Glass as the backdrop effect of a ColorOS node, or null when the regular engine should draw it. */
-    fun backdropEffect(s: Surface, wallpaper: LauncherWallpaper.Frame? = null): RenderEffect? {
-        if (wallpaper != null && !wallpaperFailed) {
-            runCatching { wallpaperEffect(s, wallpaper) }.onSuccess { return it }.onFailure {
-                wallpaperFailed = true
-                ModuleDebugLog.e(TAG, "Glass over the sharp wallpaper disabled; using the blurred image", it)
-            }
-        }
+    fun backdropEffect(s: Surface): RenderEffect? {
         if (backdropFailed) return null
         return runCatching {
             val shader = backdropShader ?: RuntimeShader(MochiGlassBackdropShader).apply {
@@ -389,22 +381,6 @@ internal object MochiGlassEngine {
             backdropFailed = true
             ModuleDebugLog.e(TAG, "Mochi backdrop glass disabled; using the ColorGlass engine", it)
         }.getOrNull()
-    }
-
-    private fun wallpaperEffect(s: Surface, wallpaper: LauncherWallpaper.Frame): RenderEffect {
-        val shader = wallpaperShader ?: RuntimeShader(MochiGlassWallpaperShader).apply {
-            setFloatUniform("uMatrix", floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f))
-            setFloatUniform("uMatrixParams", 1f, 1f, 0f, 0f)
-        }.also { wallpaperShader = it }
-        // The wallpaper continues outside the glass, so the edge can bend it in from there.
-        for ((name, values) in MochiGlassOptics.uniforms(directInput(s, seesOutside = true))) shader.setFloatUniform(name, values)
-        shader.setInputShader("uWall", wallpaper.sharp)
-        shader.setInputShader("uWallSmall", wallpaper.soft)
-        return RenderEffect.createRuntimeShaderEffect(shader, PlatformBackdropInput).also {
-            if (reported.add("wallpaper")) {
-                ModuleDebugLog.i(TAG, "Mochi glass drawing: sharp wallpaper behind ${s.width.toInt()}x${s.height.toInt()}")
-            }
-        }
     }
 
     fun release(drawable: Drawable) {

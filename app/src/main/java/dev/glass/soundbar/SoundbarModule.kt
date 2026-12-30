@@ -484,6 +484,13 @@ class SoundbarModule : XposedModule() {
                 start()
             }
             runCatching {
+                hook(LauncherBackdropBlur.method()).intercept { chain ->
+                    runCatching { chain.getArg(0)?.let(LauncherBackdropBlur::onParam) }
+                        .onFailure { ModuleDebugLog.w("GlassSoundbar", "Launcher backdrop blur kept as it is", it) }
+                    chain.proceed()
+                }
+            }.onFailure { ModuleDebugLog.w("GlassSoundbar", "Launcher backdrop blur hook unavailable", it) }
+            runCatching {
                 val scrim = Class.forName("com.android.launcher3.graphics.Scrim", false, param.classLoader)
                 hook(scrim.getDeclaredMethod("draw", android.graphics.Canvas::class.java)).intercept { chain ->
                     val handled = runCatching {
@@ -678,7 +685,6 @@ class SoundbarModule : XposedModule() {
             return
         }
         if (param.packageName != "com.android.systemui") return
-        if (LauncherWallpaper.ENABLED) WallpaperBridge.serveWhenReady()
         runCatching { PanelSettings.connectRemote(getRemotePreferences("panel")) }
             .onFailure { ModuleDebugLog.e("GlassSoundbar", "LSPosed preferences unavailable; using persistent snapshot fallback", it) }
         val profile = DeviceProfile.detect(param.classLoader)

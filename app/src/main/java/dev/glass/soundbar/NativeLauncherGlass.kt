@@ -435,6 +435,7 @@ internal object NativeLauncherGlass {
             detachIfTracked(drawable)
             return false
         }
+        LauncherBackdropBlur.sync(settings)
         val entry = track(host, drawable, layer = false)
         if (BuildConfig.DEBUG) LauncherGlassDiagnostics.observe("draw", host, drawable)
         val blurAlpha = readBlurAlpha(drawable, "getMBlurAlpha")
@@ -914,14 +915,6 @@ internal object NativeLauncherGlass {
             if (entry.lastFeature != LiquidGlassFeature.RECENTS) return@forEach
             drawable.invalidateSelf()
             entry.owner.get()?.invalidate()
-        }
-    }
-
-    /** The wallpaper has been read or has changed. */
-    fun onWallpaperReady() {
-        entries.keys.toList().forEach { drawable ->
-            drawable.invalidateSelf()
-            entries[drawable]?.owner?.get()?.invalidate()
         }
     }
 
