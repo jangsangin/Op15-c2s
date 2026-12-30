@@ -140,7 +140,11 @@ internal object MochiGlassEngine {
             val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface.with(amount = shared), backdrop) ||
                 backdrop == null && scope.usesCapturedScrim && drawHeld(state, canvas, bounds, host)
             if (backdrop != null && drawn) state.lastShared = SystemClock.uptimeMillis()
-            if (!drawn && scope == LiquidGlassScope.CONTROL_CENTER && waitsForShade(state)) {
+            // With the shade open, a surface without its backdrop is a card in a window of its own, such as the
+            // torch control growing out of its tile. Waiting would hide the whole animation.
+            if (!drawn && scope == LiquidGlassScope.CONTROL_CENTER && !NativeSystemUiGlass.isShadeBackdropShown() &&
+                waitsForShade(state)
+            ) {
                 // Keep drawing, so that a shade without a backdrop still gets its tiles.
                 host.postInvalidateDelayed(32L)
                 return@runCatching true
