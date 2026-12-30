@@ -236,7 +236,8 @@ internal object MochiGlassOptics {
         put("uInnerInvH", 1f / min(20f, h / 4f))
         put("uOuterAmt", if (g.seesOutside) max(h / 4f, 16f) * g.amount else 0f)
         put("uOuterInvH", 1f / max(h / 5f, 16f))
-        put("uRefrOpacity", 0.6f)
+        // Without an outside there is nothing for the second lens to add.
+        put("uRefrOpacity", if (g.seesOutside) 0.6f else 0f)
         put("uBlurRadius", (look.blur ?: (blurRadius(t, boost) * veil + 1f * clarity)) * g.scale)
         put("uBlurAlpha", a0, a0 / 2f, a0 / 2f - 0.5f, -0.5f)
         put("uBlurDist", -h / 2f, -1f, 0f, 0f)
@@ -249,7 +250,7 @@ internal object MochiGlassOptics {
         val soft = veil * (1f - 0.85f * boost * (1f - t))
         put("uBF", filterLod * 0.25f, if (dark) 0.8999f * soft else 0f, if (dark) 0f else 0.8999f * soft, 0.5f * soft)
         out["uBFLod"] = level(filterLod)
-        put("uBFEnabled", 1f)
+        put("uBFEnabled", if (soft > 0.01f) 1f else 0f)
 
         put("uDensity", g.density)
         put("uFinishOrigin", 0f, 0f)

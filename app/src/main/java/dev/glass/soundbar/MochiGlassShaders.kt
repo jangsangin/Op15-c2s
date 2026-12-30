@@ -144,6 +144,10 @@ float4 sampleB(float2 t0, float lod) {
     if (f < 0.001) return a;
     return mix(a, levelS(t0, l + 1.0, s * 0.5), f);
 }
+// For averages and coverage, where a single rough value is enough.
+float4 roughB(float2 t0, float lod) {
+    return sampleB(t0, lod);
+}
 float bevel(float amt, float invH, float d) {
     float t = clamp(invH * -d, 0.0, 1.0);
     return amt - clamp(sqrt((2.0 - t) * t), 0.0, 1.0) * amt;
@@ -323,6 +327,8 @@ half4 main(float2 coord) {
     float2 n = shapeAt(P, d, 1.5 + 2.0 / max(uDensity, 0.25));
     float fw = max((abs(n.x) + abs(n.y)) / uDensity, 1e-4);
     float cov = clamp(0.5 - d / fw, 0.0, 1.0);
+    // Most of an open folder is empty. Leaving here is what keeps scrolling smooth.
+    if (uHollow > 0.5 && -d >= uBand.x) return half4(0.0);
     float2 uv = (P - uBackOrigin) * uBackScale;
     // Gain and lift from the average brightness behind the whole surface.
     float2 adapt = float2(1.0, 0.0);
@@ -330,9 +336,9 @@ half4 main(float2 coord) {
         float2 mid = (uEl[0].xy - uBackOrigin) * uBackScale;
         float2 off = uEl[0].zw * 0.5 * uBackScale;
         float lod = clamp(floor(log2(max(min(off.x, off.y), 1.0))), 0.0, uMaxLod);
-        float3 sum = toStraight(sampleB(mid, lod))
-            + toStraight(sampleB(mid + off, lod)) + toStraight(sampleB(mid - off, lod))
-            + toStraight(sampleB(mid + float2(off.x, -off.y), lod)) + toStraight(sampleB(mid + float2(-off.x, off.y), lod));
+        float3 sum = toStraight(roughB(mid, lod))
+            + toStraight(roughB(mid + off, lod)) + toStraight(roughB(mid - off, lod))
+            + toStraight(roughB(mid + float2(off.x, -off.y), lod)) + toStraight(roughB(mid + float2(-off.x, off.y), lod));
         float bright = dot(sum * 0.2, float3(0.2126, 0.7152, 0.0722));
         if (uAdapt < 1.5) {
             adapt.x = mix(1.0, 0.58, smoothstep(0.35, 0.85, bright));
@@ -565,7 +571,7 @@ half4 main(float2 coord) {
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.
     if (uHollow > 0.5) res *= smoothstep(0.0, 0.7, clamp(1.0 - max(-d, 0.0) / uBand.x, 0.0, 1.0));
-    return half4(res * uFade * clamp(sampleB(uv, 2.0).a, 0.0, 1.0));
+    return half4(res * uFade * clamp(roughB(uv, 2.0).a, 0.0, 1.0));
 }
 """
 
@@ -599,6 +605,7 @@ internal val MochiGlassDirectShader: String by lazy {
 """,
         )
         .replaceFunction("float4 sampleB(float2 t0, float lod) {", "\n    return levelS(t0, clamp(lod, 0.0, uMaxLod), 1.0);\n")
+        .replaceFunction("float4 roughB(float2 t0, float lod) {", "\n    return float4(content.eval(clamp(t0, float2(0.5), uValid)));\n")
         .replaceFunction("float4 samplePrecomp(float2 t0, float4 lodInfo, float rawLod) {", "\n    return levelS(t0, clamp(rawLod, 0.0, uMaxLod), 1.0);\n")
 }
 
