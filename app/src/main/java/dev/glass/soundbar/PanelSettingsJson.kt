@@ -36,7 +36,7 @@ internal object PanelSettingsJson {
         "ios27_preset", "ios27_custom_params", "ios27_saved_presets", "scoped_glass_configs",
         "recents_backdrop_tone", "recents_backdrop_opacity", "recents_backdrop_blur_scale",
         "glass_continuous_corners", "glass_touch_glow", "glass_press_deform", "mochi_glass_engine",
-        "mochi_glass_strength",
+        "mochi_glass_strength", "mochi_adaptive", "mochi_tilt_light", "mochi_materialize",
     )
 
     private val intKeys = setOf(
@@ -134,6 +134,9 @@ internal object PanelSettingsJson {
             "glass_press_deform" to settings.glassPressDeform,
             "mochi_glass_engine" to settings.mochiGlassEngine,
             "mochi_glass_strength" to settings.mochiGlassStrength,
+            "mochi_adaptive" to settings.mochiAdaptive,
+            "mochi_tilt_light" to settings.mochiTiltLight,
+            "mochi_materialize" to settings.mochiMaterialize,
         )
         return buildString {
             append("{\n")

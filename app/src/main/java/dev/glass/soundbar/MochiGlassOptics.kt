@@ -106,7 +106,17 @@ internal data class MochiGlassInput(
     val look: MochiLook = MochiLook(),
     /** False when only the backdrop inside the surface is known, so the lens has to look inwards. */
     val seesOutside: Boolean = true,
-)
+    /** Evens out very bright or dark backdrops, so that labels stay readable. */
+    val adaptive: Boolean = false,
+    /** Direction towards the light, as a unit vector with y pointing down. */
+    val lightX: Float = LIGHT_X,
+    val lightY: Float = LIGHT_Y,
+) {
+    companion object {
+        const val LIGHT_X = -0.5547f
+        const val LIGHT_Y = -0.8321f
+    }
+}
 
 /** Material numbers and uniform values. Pure Kotlin, so unit tests can check them. */
 internal object MochiGlassOptics {
@@ -268,10 +278,12 @@ internal object MochiGlassOptics {
         put(
             "uBand",
             (min(h * 0.17f, 6f + 6f * boost) * look.bevel).coerceIn(1.5f, max(h * 0.5f, 1.5f)),
-            (if (g.seesOutside) reach(h) - 2f else -0.45f * h) * (0.25f + 0.75f * deep) * look.refraction,
+            (if (g.seesOutside) reach(h) - 2f else -0.45f * h) * (0.25f + 0.75f * deep) * look.refraction * g.amount,
             if (dark) 1.06f + 0.08f * deep else 1.03f,
             if (dark) 0.02f else 0.03f,
         )
+        put("uLight", g.lightX, g.lightY)
+        put("uAdapt", if (!g.adaptive) 0f else if (dark) 1f else 2f)
         put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.16f * deep + 0.3f * look.dispersion)
         return out
     }

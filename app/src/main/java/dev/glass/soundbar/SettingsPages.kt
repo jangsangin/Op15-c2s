@@ -609,7 +609,10 @@ private enum class SystemUiGlassSwitchRow {
     VOLUME_PANEL, NOTIFICATION, HEADS_UP, FLUID_CLOUD, CONTROL_CENTER, LOCKSCREEN, LAUNCHER, RECENTS
 }
 private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
-private enum class GlassMotionRow { CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE, MOCHI_STRENGTH }
+private enum class GlassMotionRow(val needsMochi: Boolean = false) {
+    CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE,
+    MOCHI_STRENGTH(true), MOCHI_ADAPTIVE(true), MOCHI_TILT(true), MOCHI_MATERIALIZE(true),
+}
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
 @Composable
@@ -728,7 +731,7 @@ internal fun SystemUiLiquidGlassSection(
         }
     }
     Ios27ListSection(title = stringResource(R.string.section_glass_ios_effects)) {
-        SettingsListRows(GlassMotionRow.entries.filter { it != GlassMotionRow.MOCHI_STRENGTH || settings.mochiGlassEngine }) { row ->
+        SettingsListRows(GlassMotionRow.entries.filter { !it.needsMochi || settings.mochiGlassEngine }) { row ->
             when (row) {
                 GlassMotionRow.CONTINUOUS_CORNERS -> SettingSwitchRow(
                     title = stringResource(R.string.switch_glass_continuous_corners),
@@ -746,6 +749,18 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_mochi_glass_engine),
                     checked = settings.mochiGlassEngine,
                 ) { onChange(settings.copy(mochiGlassEngine = it)) }
+                GlassMotionRow.MOCHI_ADAPTIVE -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_mochi_adaptive),
+                    checked = settings.mochiAdaptive,
+                ) { onChange(settings.copy(mochiAdaptive = it)) }
+                GlassMotionRow.MOCHI_TILT -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_mochi_tilt_light),
+                    checked = settings.mochiTiltLight,
+                ) { onChange(settings.copy(mochiTiltLight = it)) }
+                GlassMotionRow.MOCHI_MATERIALIZE -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_mochi_materialize),
+                    checked = settings.mochiMaterialize,
+                ) { onChange(settings.copy(mochiMaterialize = it)) }
                 GlassMotionRow.MOCHI_STRENGTH -> SettingsSlider(
                     title = stringResource(R.string.slider_mochi_glass_strength, (mochiStrength * 100f).roundToInt()),
                     value = mochiStrength,

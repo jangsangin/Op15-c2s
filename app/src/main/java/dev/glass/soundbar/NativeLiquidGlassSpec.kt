@@ -162,6 +162,9 @@ internal data class GlassOpticalParams(
     val continuousCorners: Boolean = false,
     val mochiEngine: Boolean = false,
     val mochiStrength: Float = 0f,
+    val mochiAdaptive: Boolean = false,
+    val mochiTiltLight: Boolean = false,
+    val mochiMaterialize: Boolean = false,
 ) {
     val overridesOuterTintSlider: Boolean get() = customBlur || customTint
     fun resetBlur() = copy(blurRadius = DEFAULT.blurRadius, customBlur = false)

@@ -55,6 +55,9 @@
     <string name="switch_glass_press_deform">按压弹性形变</string>
     <string name="switch_mochi_glass_engine">系统界面与桌面使用 mochi 玻璃（实验）</string>
     <string name="slider_mochi_glass_strength">mochi 玻璃效果强度 · %1$d%%</string>
+    <string name="switch_mochi_adaptive">随背景亮度自动调节（实验）</string>
+    <string name="switch_mochi_tilt_light">高光随倾斜移动（实验）</string>
+    <string name="switch_mochi_materialize">玻璃弯曲显现（实验）</string>
     <string name="shade_overlay_tone_title">背景叠加色深浅</string>
     <string name="shade_overlay_opacity_title">背景叠加色透明度</string>
     <string name="shade_blur_scale_title">背景模糊程度</string>

@@ -283,6 +283,9 @@ uniform float uBoost;
 uniform float4 uBand;
 // Edge light: brightness and width factors, then how far red and blue split.
 uniform float3 uRim;
+uniform float2 uLight;
+// 0 is off, 1 protects light labels, 2 protects dark ones.
+uniform float uAdapt;
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -320,6 +323,24 @@ half4 main(float2 coord) {
     float fw = max((abs(n.x) + abs(n.y)) / uDensity, 1e-4);
     float cov = clamp(0.5 - d / fw, 0.0, 1.0);
     float2 uv = (P - uBackOrigin) * uBackScale;
+    // Gain and lift from the average brightness behind the whole surface.
+    float2 adapt = float2(1.0, 0.0);
+    if (uAdapt > 0.5) {
+        float2 mid = (uEl[0].xy - uBackOrigin) * uBackScale;
+        float2 off = uEl[0].zw * 0.5 * uBackScale;
+        float lod = clamp(floor(log2(max(min(off.x, off.y), 1.0))), 0.0, uMaxLod);
+        float3 sum = toStraight(sampleB(mid, lod))
+            + toStraight(sampleB(mid + off, lod)) + toStraight(sampleB(mid - off, lod))
+            + toStraight(sampleB(mid + float2(off.x, -off.y), lod)) + toStraight(sampleB(mid + float2(-off.x, off.y), lod));
+        float bright = dot(sum * 0.2, float3(0.2126, 0.7152, 0.0722));
+        if (uAdapt < 1.5) {
+            adapt.x = mix(1.0, 0.58, smoothstep(0.35, 0.85, bright));
+            adapt.y = 0.04 * (1.0 - smoothstep(0.0, 0.2, bright));
+        } else {
+            adapt.y = 0.35 * (1.0 - smoothstep(0.15, 0.6, bright));
+            adapt.x = 1.0 - adapt.y;
+        }
+    }
 
     float hl = 0.0;
     if (uHL < 2.5) {
@@ -440,6 +461,7 @@ half4 main(float2 coord) {
         float3 u = clamp(res.rgb / max(res.a, 1e-4), -0.75, uClampLimit);
         res.rgb = u * res.a;
     }
+    res.rgb = res.rgb * adapt.x + adapt.y * res.a;
     if (tA > 0.0) {
         float3 dst = res.rgb;
         if (res.a < 0.9999) {
@@ -512,7 +534,7 @@ half4 main(float2 coord) {
         // Filled controls, such as switched-on tiles, stay clean. Only the light touches them.
         float solid = 1.0 - smoothstep(0.5, 0.9, tA);
         // Rounding can push this past 1, and pow() of a negative number draws black lines.
-        float facing = clamp(dot(n, float2(-0.5547, -0.8321)), -1.0, 1.0);
+        float facing = clamp(dot(n, uLight), -1.0, 1.0);
         float t = clamp(1.0 - X / uBand.x, 0.0, 1.0);
         if (t > 0.0 && solid > 0.01) {
             float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
@@ -523,6 +545,7 @@ half4 main(float2 coord) {
             float3 lens = float3(toStraight(far).r, toStraight(mid).g, toStraight(near).b);
             // Same colours as the flat middle, so the band has no visible inner frame.
             lens = faceMatrix(lens) * (1.0 + (uBand.z - 1.0) * t) + uBand.w * t;
+            lens = lens * adapt.x + adapt.y;
             // Where the backdrop ends there is nothing to bend in.
             float known = smoothstep(0.1, 0.6, min(mid.a, min(far.a, near.a)));
             res.rgb = mix(res.rgb, lens * res.a, known * min(uBoost * 1.4, 1.0) * solid * smoothstep(0.0, 0.35, t));

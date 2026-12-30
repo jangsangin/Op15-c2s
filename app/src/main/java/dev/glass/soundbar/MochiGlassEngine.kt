@@ -9,11 +9,13 @@ import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
+import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Draws Control Center surfaces with the mochi glass optics. The shade backdrop is captured around
@@ -30,7 +32,7 @@ internal object MochiGlassEngine {
     private const val SCALE = 1f
 
     /** Everything about a surface that the caller already resolved. Lengths are pixels. */
-    class Surface(
+    data class Surface(
         val width: Float,
         val height: Float,
         val radius: Float,
@@ -42,9 +44,12 @@ internal object MochiGlassEngine {
         val tint: FloatArray,
         val amount: Float,
         val glow: GlassGlow,
+        val adaptive: Boolean = false,
+        val tiltLight: Boolean = false,
+        val materialize: Boolean = false,
     ) {
         fun with(look: MochiLook = this.look, amount: Float = this.amount) =
-            Surface(width, height, radius, density, dark, thickness, strength, look, tint, amount, glow)
+            copy(look = look, amount = amount)
     }
 
     private class Nodes {
@@ -53,6 +58,7 @@ internal object MochiGlassEngine {
         val direct = RenderNode("MochiDirect")
         var directInput: MochiGlassInput? = null
         var lastShared = 0L
+        var host: WeakReference<android.view.View>? = null
         var missingSince = 0L
         var lastMissing = 0L
         val matrix = Matrix()
@@ -90,6 +96,26 @@ internal object MochiGlassEngine {
         ModuleDebugLog.e(TAG, "Mochi glass engine disabled; using the ColorGlass engine", error)
     }
 
+    @Volatile private var shadeAmount = 1f
+
+    /** In 24 steps, so that a slow drag does not rebuild every tile for changes nobody can see. */
+    private fun materialized(amount: Float): Float {
+        val t = (amount / 0.7f).coerceIn(0f, 1f)
+        return (t * t * (3f - 2f * t) * 24f).roundToInt() / 24f
+    }
+
+    /** The shade opens or closes. Tiles do not always redraw for that by themselves. */
+    fun onShadeAmount(amount: Float, redraw: Boolean) {
+        val changed = materialized(amount) != materialized(shadeAmount)
+        shadeAmount = amount
+        if (redraw && changed) invalidateShown()
+    }
+
+    /** Redraws every visible surface that looked into the shade backdrop recently. */
+    fun invalidateShown() = nodes.values.forEach { state ->
+        if (state.captured) state.host?.get()?.takeIf { it.isShown }?.postInvalidateOnAnimation()
+    }
+
     /**
      * Returns false when the caller should draw with the regular engine. Shade surfaces look into the
      * shared backdrop. Others, such as the volume panel, only have their own blur, which [drawOwnBlur] draws.
@@ -104,10 +130,13 @@ internal object MochiGlassEngine {
         } else null
         if (backdrop == null && scope == LiquidGlassScope.CONTROL_CENTER) NativeSystemUiGlass.recoverScrimBackdrop(host)
         val state = nodes.getOrPut(drawable) { Nodes() }
+        if (state.host?.get() !== host) state.host = WeakReference(host)
+        val shared = if (surface.materialize) materialized(shadeAmount) else 1f
+        if (surface.tiltLight && backdrop != null) GlassTiltLight.request(host.context)
         return runCatching {
             // The tile's own blur amount sinks to zero and then reads as full, which would flash at the end.
             // The shared picture already fades with the shade, so the optics stay constant here.
-            val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface.with(amount = 1f), backdrop) ||
+            val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface.with(amount = shared), backdrop) ||
                 backdrop == null && scope.usesCapturedScrim && drawHeld(state, canvas, bounds, host)
             if (backdrop != null && drawn) state.lastShared = SystemClock.uptimeMillis()
             if (!drawn && scope == LiquidGlassScope.CONTROL_CENTER && waitsForShade(state)) {
@@ -214,7 +243,9 @@ internal object MochiGlassEngine {
             maxLod = maxLod, scale = scale,
             pressX = s.glow.x / density, pressY = s.glow.y / density,
             press = (s.glow.strength / glowScale).coerceIn(0f, 1f),
-            look = s.look, seesOutside = seesOutside,
+            look = s.look, seesOutside = seesOutside, adaptive = s.adaptive,
+            lightX = if (s.tiltLight) GlassTiltLight.x else MochiGlassInput.LIGHT_X,
+            lightY = if (s.tiltLight) GlassTiltLight.y else MochiGlassInput.LIGHT_Y,
         )
     }
 

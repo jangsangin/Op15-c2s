@@ -49,6 +49,23 @@ class MochiGlassOpticsTest {
         assertFalse(MochiGlassDirectShader.contains("lodInfo.x"))
     }
 
+    @Test fun experimentsAreOffByDefaultAndRoundTrip() {
+        val plain = PanelSettings(mochiGlassEngine = true).effectiveOpticalParams()
+        assertFalse(plain.mochiAdaptive || plain.mochiTiltLight || plain.mochiMaterialize)
+        val on = PanelSettings(mochiGlassEngine = true, mochiAdaptive = true, mochiTiltLight = true, mochiMaterialize = true)
+        assertEquals(on, PanelSettingsJson.decode(PanelSettingsJson.encode(on)).getOrThrow())
+        assertTrue(on.effectiveOpticalParams().run { mochiAdaptive && mochiTiltLight && mochiMaterialize })
+        assertFalse(on.copy(mochiGlassEngine = false).effectiveOpticalParams().mochiAdaptive)
+        assertEquals(0f, MochiGlassOptics.uniforms(input(62f, 62f, 31f)).getValue("uAdapt")[0], 0f)
+    }
+
+    @Test fun tiltLightRestsAtTheUsualPlaceAndStaysInRange() {
+        val rest = GlassTilt.angle(0f, 6.5f) * Math.PI / 180
+        assertEquals(MochiGlassInput.LIGHT_X.toDouble(), Math.cos(rest), 0.001)
+        assertEquals(MochiGlassInput.LIGHT_Y.toDouble(), Math.sin(rest), 0.001)
+        assertTrue(GlassTilt.angle(9.8f, 9.8f) - GlassTilt.BASE_DEGREES <= 90f)
+    }
+
     @Test fun onlySliderProgressKeepsTheRegularEngine() {
         for (role in LiquidGlassSurfaceRole.entries) {
             assertEquals(role != LiquidGlassSurfaceRole.SLIDER_PROGRESS, mochiSupports(role))

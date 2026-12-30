@@ -643,6 +643,7 @@ internal object NativeLiquidGlass {
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             val night = host.resources.configuration.isNightModeActive
             val volume = target.scope == LiquidGlassScope.VOLUME
+            val inShade = target.scope == LiquidGlassScope.CONTROL_CENTER || target.scope == LiquidGlassScope.NOTIFICATION
             // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
             val veilLevel = if (volume && target.tintEnabled) 1f else MochiLook.veilLevel(
                 target.opticalParams, target.opacityScale,
@@ -667,6 +668,10 @@ internal object NativeLiquidGlass {
                 },
                 amount = amount,
                 glow = GlassTouchEffects.glowFor(drawable, night),
+                adaptive = target.opticalParams.mochiAdaptive,
+                // Both follow the shade. The lock screen has its own backdrop, which they know nothing about.
+                tiltLight = target.opticalParams.mochiTiltLight && inShade,
+                materialize = target.opticalParams.mochiMaterialize && inShade,
             )
             val drawn = MochiGlassEngine.draw(drawable, canvas, host, bounds, target.scope, surface) { own ->
                 val previousDrawing = drawing.get()
@@ -831,6 +836,7 @@ internal object NativeLiquidGlass {
             ),
             amount = amount,
             glow = GlassGlow.NONE,
+            adaptive = target.opticalParams.mochiAdaptive,
         )
     }
 

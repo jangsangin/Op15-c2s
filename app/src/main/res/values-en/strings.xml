@@ -55,6 +55,9 @@
     <string name="switch_glass_press_deform">Elastic Press</string>
     <string name="switch_mochi_glass_engine">Mochi Glass for System UI and Home Screen (Experimental)</string>
     <string name="slider_mochi_glass_strength">Mochi Glass Strength · %1$d%%</string>
+    <string name="switch_mochi_adaptive">Adapt to Background Brightness (Experimental)</string>
+    <string name="switch_mochi_tilt_light">Light Follows Tilt (Experimental)</string>
+    <string name="switch_mochi_materialize">Glass Bends In and Out (Experimental)</string>
     <string name="shade_overlay_tone_title">Backdrop Overlay Tone</string>
     <string name="shade_overlay_opacity_title">Backdrop Overlay Opacity</string>
     <string name="shade_blur_scale_title">Backdrop Blur Strength</string>

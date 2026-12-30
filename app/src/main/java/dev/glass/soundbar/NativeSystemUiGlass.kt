@@ -1240,6 +1240,7 @@ internal object NativeSystemUiGlass {
         }
         if (scrimBehindViewRef?.get() === scrimView) {
             scrimBlurAmount = amount
+            MochiGlassEngine.onShadeAmount(amount, redraw = PanelSettings.read(scrimView.context).run { mochiGlassEngine && mochiMaterialize })
             if (amount <= 0.001f) {
                 scrimBackdropReady = false
                 return
@@ -1333,6 +1334,7 @@ internal object NativeSystemUiGlass {
         if (amount <= 0.001f) return
         scrimBehindViewRef = WeakReference(view)
         scrimBlurAmount = amount
+        MochiGlassEngine.onShadeAmount(amount, redraw = false)
         ModuleDebugLog.i("GlassSoundbar", "Shade backdrop now follows another scrim: amount=$amount")
     }
 
@@ -1365,7 +1367,10 @@ internal object NativeSystemUiGlass {
             )
         }
         if (scrim == null || reason != "capture dropped" && reason != "blur amount out of date") return
-        if (scrimBlurAmount <= 0.001f) scrimBlurAmount = live
+        if (scrimBlurAmount <= 0.001f) {
+            scrimBlurAmount = live
+            MochiGlassEngine.onShadeAmount(live, redraw = false)
+        }
         scrim.postInvalidateOnAnimation()
     }
 
@@ -1439,6 +1444,8 @@ internal object NativeSystemUiGlass {
         }
         return drawCapturedNode(canvas, host, bounds, scrimBehindViewRef?.get(), scrimBackdropNode, scrimBackdropReady, scrimBlurAmount)
     }
+
+    fun isShadeBackdropShown(): Boolean = scrimBackdropReady && scrimBlurAmount > 0.001f
 
     /**
      * Placement of the captured blurred backdrop relative to [bounds]. [area] receives the part it
