@@ -849,14 +849,15 @@ internal object NativeLiquidGlass {
         )
     }
 
-    /** No dark scrim lies behind launcher surfaces, and their labels and icons have to stay readable. */
+    /**
+     * No dark scrim lies behind launcher surfaces, and their labels and icons have to stay readable. This is
+     * part of the veil, so the clearest setting removes it as well.
+     */
     private fun mochiLook(target: SurfaceTarget, veilLevel: Float, night: Boolean): MochiLook {
         val look = MochiLook.of(target.opticalParams, veilLevel)
         return when (target.scope) {
-            LiquidGlassScope.RECENTS ->
-                look.copy(saturation = look.saturation * 1.35f, brightness = look.brightness * if (night) 0.78f else 0.88f)
-            LiquidGlassScope.LAUNCHER ->
-                look.copy(saturation = look.saturation * 1.25f, brightness = look.brightness * if (night) 0.86f else 0.94f)
+            LiquidGlassScope.RECENTS -> look.toned(1.35f, if (night) 0.78f else 0.88f)
+            LiquidGlassScope.LAUNCHER -> look.toned(1.25f, if (night) 0.86f else 0.94f)
             else -> look
         }
     }

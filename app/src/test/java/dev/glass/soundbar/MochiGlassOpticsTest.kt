@@ -82,10 +82,14 @@ class MochiGlassOpticsTest {
         for (dark in listOf(true, false)) {
             val clear = MochiGlassOptics.uniforms(input(170f, 80f, 28f, dark).copy(look = MochiLook(clarity = 1f)))
             val face = clear.getValue("uFace0")
-            assertEquals(listOf(1.06f, 0f, 0f), face.take(3))
-            assertTrue(face[3] < 0.1f)
+            assertEquals(listOf(1f, 0f, 0f, 0f), face.toList())
             assertEquals(0f, clear.getValue("uLumaComp")[0], 0f)
         }
+    }
+
+    @Test fun launcherToneBelongsToTheVeil() {
+        assertEquals(MochiLook(clarity = 1f), MochiLook(clarity = 1f).toned(1.35f, 0.78f))
+        assertEquals(0.78f, MochiLook().toned(1.35f, 0.78f).brightness, 0.0001f)
     }
 
     @Test fun lensLooksInwardsWithoutAnOutsideBackdrop() {

@@ -51,6 +51,14 @@ internal data class MochiLook(
     val rim: Float = 1f,
     val rimWidth: Float = 1f,
 ) {
+    fun toned(saturation: Float, brightness: Float): MochiLook {
+        val veil = 1f - clarity.coerceIn(0f, 1f)
+        return copy(
+            saturation = this.saturation * (1f + (saturation - 1f) * veil),
+            brightness = this.brightness * (1f + (brightness - 1f) * veil),
+        )
+    }
+
     companion object {
         /**
          * How much veil the user asked for: 0 is none, 1 the regular material, 2 the thickest.
@@ -172,8 +180,8 @@ internal object MochiGlassOptics {
             val lift = if (dark && it % 4 == 3) 0.045f * deep else 0f
             val base = regular[it] + (clear[it] - regular[it]) * clearing - lift
             val material = base + (thick[it] - base) * t
-            // Clear glass is still a little brighter than what lies behind it.
-            val plain = when { it % 4 == 3 -> if (dark) 0.04f else 0.07f; it / 4 == it % 4 -> 1.06f; else -> 0f }
+            // The clearest glass shows the backdrop exactly as it is.
+            val plain = if (it / 4 == it % 4) 1f else 0f
             material * veil + plain * clarity
         }
         grade(face, look)
@@ -246,7 +254,7 @@ internal object MochiGlassOptics {
         // The view clips at its own edges, so an outer shadow would show up as dark square corners.
         put("uShInvR", 1f)
         put("uShOpacity", 0f)
-        put("uRingOpacity", if (full) 0.06f * g.amount else 0f)
+        put("uRingOpacity", if (full) 0.06f * g.amount * veil else 0f)
         put("uKFSpread", if (dark) 0.25879f else -0.27563f)
         put("uKFAmount", 0.5f)
         put("uKFBias", -0.25f)
