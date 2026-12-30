@@ -2585,6 +2585,11 @@ internal object NativeSystemUiGlass {
             return AutoBlurEntry(AutoBlurKind.NOTIFICATION_CONTROL, WeakReference(host), proxy, config, role)
         }
         if (!matchedControlCenter) {
+            // Tiles of plug-ins carry shortened class names and lie deeper. Only the shade around them has a known name.
+            matchedControlCenter = generateSequence(host.parent) { it.parent }
+                .any { parent -> controlCenterPrefixes.any { parent.javaClass.name.startsWith(it) } }
+        }
+        if (!matchedControlCenter) {
             val parents = generateSequence(host as Any?) { (it as? View)?.parent }.take(5).joinToString(" < ") { it.javaClass.name }
             ModuleDebugLog.i("GlassSoundbar", "Blurred surface left stock: ${host.width}x${host.height} $parents")
             return AutoBlurEntry(AutoBlurKind.NONE, null, null, null, LiquidGlassSurfaceRole.PANEL)

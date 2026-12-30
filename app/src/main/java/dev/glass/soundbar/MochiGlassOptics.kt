@@ -68,9 +68,11 @@ internal data class MochiLook(
      */
     fun coveredBy(scrimArgb: Int): MochiLook {
         val alpha = (scrimArgb ushr 24) / 255f
-        if (alpha <= 0f) return dimmed(0.70f, 0.078f)
+        // The overview also takes some colour out of the wallpaper.
+        val muted = copy(saturation = saturation * 0.8f)
+        if (alpha <= 0f) return muted.dimmed(0.70f, 0.078f)
         val luma = (0.2126f * (scrimArgb shr 16 and 0xFF) + 0.7152f * (scrimArgb shr 8 and 0xFF) + 0.0722f * (scrimArgb and 0xFF)) / 255f
-        return dimmed(1f - alpha, alpha * luma)
+        return muted.dimmed(1f - alpha, alpha * luma)
     }
 
     /** Turns every colour c into gain * c + lift. */

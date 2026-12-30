@@ -664,8 +664,8 @@ float3 toStraight(float4 v) {""",
 
 /**
  * ColorGlass addition: launcher glass that looks through to the sharp wallpaper. The ROM only hands over a
- * strongly blurred image, black outside the node. That image still says where the wallpaper has to lie: the
- * shader compares both at five points, and keeps to the ROM image when they do not match.
+ * strongly blurred image, black outside the node. That image still says where the wallpaper has to lie, so the
+ * shader compares both at five points.
  */
 internal val MochiGlassWallpaperShader: String by lazy {
     fun String.once(old: String, new: String): String {
@@ -703,7 +703,7 @@ internal val MochiGlassWallpaperShader: String by lazy {
         )
         .once(
             "half4 main(float2 coord) {",
-            """float4 fitAt(float f) {
+            """float4 fitAt(float f, out float miss) {
     float3 rom[5];
     float3 wall[5];
     float3 sumRom = float3(0.02);
@@ -717,10 +717,12 @@ internal val MochiGlassWallpaperShader: String by lazy {
         sumRom += rom[i];
         sumWall += wall[i];
     }
-    float3 gain = clamp(sumRom / sumWall, 0.4, 1.6);
-    float miss = 0.0;
+    // One gain for all colours. Separate ones would let a different picture pass.
+    float3 weights = float3(0.2126, 0.7152, 0.0722);
+    float3 gain = float3(clamp(dot(sumRom, weights) / dot(sumWall, weights), 0.6, 1.5));
+    miss = 0.0;
     for (int i = 0; i < 5; i++) miss += dot(abs(rom[i] - wall[i] * gain), float3(0.0667));
-    return miss < 0.085 ? float4(gain, f) : float4(0.0);
+    return float4(gain, f);
 }
 
 half4 main(float2 coord) {""",
@@ -728,9 +730,18 @@ half4 main(float2 coord) {""",
         .once(
             "    if (uBody > 0.0) {\n",
             """    // The ROM does not say in which units it gives the node's position, so try the possible ones.
-    float4 W = fitAt(1.0);
-    if (W.a <= 0.0) W = fitAt(1.0 / max(uMatrixParams.x, 0.0001));
-    if (W.a <= 0.0) W = fitAt(uMatrix[0][0] / max(uMatrixParams.x * uMatrixParams.x, 0.0001));
+    // The picture itself was checked before it came here. Deciding that again for every position would make
+    // folders flicker while they scroll, so only a gross mismatch falls back to the ROM image.
+    float miss;
+    float4 W = fitAt(1.0, miss);
+    if (abs(uMatrixParams.x - 1.0) > 0.01) {
+        float other;
+        float4 V = fitAt(1.0 / max(uMatrixParams.x, 0.0001), other);
+        if (other < miss * 0.5) { W = V; miss = other; }
+        V = fitAt(uMatrix[0][0] / max(uMatrixParams.x * uMatrixParams.x, 0.0001), other);
+        if (other < miss * 0.5) { W = V; miss = other; }
+    }
+    if (miss > 0.3) W = float4(0.0);
     if (uBody > 0.0) {
 """,
         )

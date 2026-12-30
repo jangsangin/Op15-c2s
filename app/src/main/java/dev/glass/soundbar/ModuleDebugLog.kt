@@ -99,11 +99,30 @@ internal object ModuleDebugLog {
         val entry = formatEntry(System.currentTimeMillis(), tagWithRuntime, priority, tag, message, error)
         worker.post {
             if (!accepts(priority)) return@post
-            runCatching {
+            if (waiting.size >= MAX_WAITING) waiting.removeFirst()
+            waiting.addLast(entry)
+            flush(context)
+        }
+    }
+
+    // The module app may be asleep, and the system then refuses the call. Keep the entries and try again.
+    private const val MAX_WAITING = 200
+    private val waiting = ArrayDeque<String>()
+    private var retries = 0
+
+    private fun flush(context: Context) {
+        while (waiting.isNotEmpty()) {
+            val sent = runCatching {
                 context.contentResolver.call(PanelSettings.uri, "append_debug_log", null, Bundle().apply {
-                    putString("entry", entry)
+                    putString("entry", waiting.first())
                 })
+            }.isSuccess
+            if (!sent) {
+                if (retries++ < 40) worker.postDelayed({ flush(context) }, 15_000L)
+                return
             }
+            retries = 0
+            waiting.removeFirst()
         }
     }
 }

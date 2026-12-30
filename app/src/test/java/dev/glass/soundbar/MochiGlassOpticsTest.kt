@@ -104,7 +104,7 @@ class MochiGlassOpticsTest {
         val clear = input(150f, 44f, 22f, true)
         val face = MochiGlassOptics.uniforms(clear.copy(look = MochiLook(clarity = 1f).coveredBy(scrim))).getValue("uFace0")
         val alpha = 0x4D / 255f
-        assertEquals(1f - alpha, face[0], 0.001f)
+        assertEquals(1f - alpha, face[0] + face[1] + face[2], 0.001f)
         assertEquals(alpha * 0x40 / 255f, face[3], 0.001f)
     }
 
