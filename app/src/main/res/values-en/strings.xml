@@ -55,6 +55,7 @@
     <string name="switch_glass_press_deform">Elastic Press</string>
     <string name="switch_mochi_glass_engine">Mochi Glass for System UI and Home Screen (Experimental)</string>
     <string name="slider_mochi_glass_strength">Mochi Glass Strength · %1$d%%</string>
+    <string name="switch_mochi_clock">Experiment: Lock Screen Clock Glass</string>
     <string name="slider_mochi_dark_tint">Dark Mode Window Tint · %1$d%%</string>
     <string name="switch_mochi_adaptive">Adapt to Background Brightness (Experimental)</string>
     <string name="switch_mochi_tilt_light">Light Follows Tilt (Experimental)</string>

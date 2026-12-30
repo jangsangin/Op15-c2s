@@ -86,7 +86,7 @@ class MochiGlassOpticsTest {
         assertEquals(1f, mode(dark = false, labels = true), 0f)
         assertEquals(2f, mode(dark = false, labels = false), 0f)
         assertEquals(1f, mode(dark = true, labels = false), 0f)
-        val off = PanelSettings(mochiGlassEngine = true, mochiDarkTint = 0.3f)
+        val off = PanelSettings(mochiGlassEngine = true, mochiDarkTint = 0.3f, mochiClock = true)
         assertEquals(off, PanelSettingsJson.decode(PanelSettingsJson.encode(off)).getOrThrow())
     }
 
@@ -106,6 +106,14 @@ class MochiGlassOpticsTest {
         val alpha = 0x4D / 255f
         assertEquals(1f - alpha, face[0] + face[1] + face[2], 0.001f)
         assertEquals(alpha * 0x40 / 255f, face[3], 0.001f)
+    }
+
+    @Test fun clockLensFollowsTheStrokeAndStaysReadable() {
+        val u = MochiGlassOptics.clockUniforms(500, 700, 3.5f, 14f, 0.8f, listOf(1f, 1f, 1f, 0.14f), MochiLook(clarity = 1f))
+        assertTrue(u.getValue("uBand")[0] <= 7f)
+        assertEquals(500f, u.getValue("uFinishW")[0], 0f)
+        assertEquals(0.24f, MochiGlassOptics.clockTint(0xFFFFFFFF.toInt(), 0f)[3], 1e-6f)
+        assertTrue(MochiGlassOptics.clockTint(0xFFE03030.toInt(), 0f)[3] > 0.3f)
     }
 
     @Test fun tiltLightRestsAtTheUsualPlaceAndStaysInRange() {

@@ -612,6 +612,7 @@ private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
 private enum class GlassMotionRow(val needsMochi: Boolean = false) {
     CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE,
     MOCHI_STRENGTH(true), MOCHI_DARK_TINT(true), MOCHI_ADAPTIVE(true), MOCHI_TILT(true), MOCHI_MATERIALIZE(true),
+    MOCHI_CLOCK(true),
 }
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
@@ -762,6 +763,10 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_mochi_materialize),
                     checked = settings.mochiMaterialize,
                 ) { onChange(settings.copy(mochiMaterialize = it)) }
+                GlassMotionRow.MOCHI_CLOCK -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_mochi_clock),
+                    checked = settings.mochiClock,
+                ) { onChange(settings.copy(mochiClock = it)) }
                 GlassMotionRow.MOCHI_DARK_TINT -> SettingsSlider(
                     title = stringResource(R.string.slider_mochi_dark_tint, (mochiDarkTint * 100f).roundToInt()),
                     value = mochiDarkTint,
