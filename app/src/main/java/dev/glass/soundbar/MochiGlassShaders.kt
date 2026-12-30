@@ -286,6 +286,7 @@ uniform float3 uRim;
 uniform float2 uLight;
 // 0 is off, 1 protects light labels, 2 protects dark ones.
 uniform float uAdapt;
+uniform float uHollow;
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -563,6 +564,7 @@ half4 main(float2 coord) {
     }
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.
+    if (uHollow > 0.5) res *= smoothstep(0.0, 0.7, clamp(1.0 - max(-d, 0.0) / uBand.x, 0.0, 1.0));
     return half4(res * uFade * clamp(sampleB(uv, 2.0).a, 0.0, 1.0));
 }
 """

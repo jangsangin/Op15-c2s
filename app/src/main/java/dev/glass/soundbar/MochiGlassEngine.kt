@@ -45,6 +45,8 @@ internal object MochiGlassEngine {
         val amount: Float,
         val glow: GlassGlow,
         val adaptive: Boolean = false,
+        val lightLabels: Boolean = false,
+        val hollow: Boolean = false,
         val tiltLight: Boolean = false,
         val materialize: Boolean = false,
     ) {
@@ -244,6 +246,7 @@ internal object MochiGlassEngine {
             pressX = s.glow.x / density, pressY = s.glow.y / density,
             press = (s.glow.strength / glowScale).coerceIn(0f, 1f),
             look = s.look, seesOutside = seesOutside, adaptive = s.adaptive,
+            lightLabels = s.lightLabels, hollow = s.hollow,
             lightX = if (s.tiltLight) GlassTiltLight.x else MochiGlassInput.LIGHT_X,
             lightY = if (s.tiltLight) GlassTiltLight.y else MochiGlassInput.LIGHT_Y,
         )

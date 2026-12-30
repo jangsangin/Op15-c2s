@@ -116,6 +116,10 @@ internal data class MochiGlassInput(
     val seesOutside: Boolean = true,
     /** Evens out very bright or dark backdrops, so that labels stay readable. */
     val adaptive: Boolean = false,
+    /** Labels that stay white in light mode as well. */
+    val lightLabels: Boolean = false,
+    /** Draws only the edge band and leaves the middle open. */
+    val hollow: Boolean = false,
     /** Direction towards the light, as a unit vector with y pointing down. */
     val lightX: Float = LIGHT_X,
     val lightY: Float = LIGHT_Y,
@@ -290,8 +294,9 @@ internal object MochiGlassOptics {
             if (dark) 1.06f + 0.08f * deep else 1.03f,
             if (dark) 0.02f else 0.03f,
         )
+        put("uHollow", if (g.hollow) 1f else 0f)
         put("uLight", g.lightX, g.lightY)
-        put("uAdapt", if (!g.adaptive) 0f else if (dark) 1f else 2f)
+        put("uAdapt", if (!g.adaptive) 0f else if (dark || g.lightLabels) 1f else 2f)
         put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.09f * deep + 0.3f * look.dispersion)
         return out
     }

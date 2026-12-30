@@ -59,6 +59,16 @@ class MochiGlassOpticsTest {
         assertEquals(0f, MochiGlassOptics.uniforms(input(62f, 62f, 31f)).getValue("uAdapt")[0], 0f)
     }
 
+    @Test fun whiteLabelsStayProtectedInLightMode() {
+        fun mode(dark: Boolean, labels: Boolean) =
+            MochiGlassOptics.uniforms(input(62f, 62f, 31f, dark).copy(adaptive = true, lightLabels = labels)).getValue("uAdapt")[0]
+        assertEquals(1f, mode(dark = false, labels = true), 0f)
+        assertEquals(2f, mode(dark = false, labels = false), 0f)
+        assertEquals(1f, mode(dark = true, labels = false), 0f)
+        val off = PanelSettings(mochiGlassEngine = true, mochiClearFolders = false)
+        assertEquals(off, PanelSettingsJson.decode(PanelSettingsJson.encode(off)).getOrThrow())
+    }
+
     @Test fun tiltLightRestsAtTheUsualPlaceAndStaysInRange() {
         val rest = GlassTilt.angle(0f, 6.5f) * Math.PI / 180
         assertEquals(MochiGlassInput.LIGHT_X.toDouble(), Math.cos(rest), 0.001)

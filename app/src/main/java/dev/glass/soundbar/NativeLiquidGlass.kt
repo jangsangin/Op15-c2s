@@ -678,6 +678,8 @@ internal object NativeLiquidGlass {
                 amount = amount,
                 glow = GlassTouchEffects.glowFor(drawable, night),
                 adaptive = target.opticalParams.mochiAdaptive,
+                lightLabels = target.scope == LiquidGlassScope.CONTROL_CENTER || target.scope == LiquidGlassScope.LAUNCHER ||
+                    target.scope == LiquidGlassScope.RECENTS,
                 // Both follow the shade. The lock screen has its own backdrop, which they know nothing about.
                 tiltLight = target.opticalParams.mochiTiltLight && inShade,
                 materialize = target.opticalParams.mochiMaterialize && inShade,
@@ -801,6 +803,8 @@ internal object NativeLiquidGlass {
         }
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
+                // Folders and category boxes hold only icons. The clear button has a label and keeps its glass.
+                .copy(hollow = target.scope == LiquidGlassScope.LAUNCHER && target.opticalParams.mochiClearFolders)
                 .let(MochiGlassEngine::backdropEffect)?.let { effect ->
                 renderer.lastState = state
                 renderer.backdropEffect = effect
@@ -846,6 +850,7 @@ internal object NativeLiquidGlass {
             amount = amount,
             glow = GlassGlow.NONE,
             adaptive = target.opticalParams.mochiAdaptive,
+            lightLabels = true,
         )
     }
 

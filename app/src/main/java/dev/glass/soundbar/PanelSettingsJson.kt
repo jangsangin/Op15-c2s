@@ -37,6 +37,7 @@ internal object PanelSettingsJson {
         "recents_backdrop_tone", "recents_backdrop_opacity", "recents_backdrop_blur_scale",
         "glass_continuous_corners", "glass_touch_glow", "glass_press_deform", "mochi_glass_engine",
         "mochi_glass_strength", "mochi_adaptive", "mochi_tilt_light", "mochi_materialize",
+        "mochi_clear_folders",
     )
 
     private val intKeys = setOf(
@@ -137,6 +138,7 @@ internal object PanelSettingsJson {
             "mochi_adaptive" to settings.mochiAdaptive,
             "mochi_tilt_light" to settings.mochiTiltLight,
             "mochi_materialize" to settings.mochiMaterialize,
+            "mochi_clear_folders" to settings.mochiClearFolders,
         )
         return buildString {
             append("{\n")

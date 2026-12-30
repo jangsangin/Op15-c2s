@@ -611,7 +611,7 @@ private enum class SystemUiGlassSwitchRow {
 private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
 private enum class GlassMotionRow(val needsMochi: Boolean = false) {
     CONTINUOUS_CORNERS, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ENGINE,
-    MOCHI_STRENGTH(true), MOCHI_ADAPTIVE(true), MOCHI_TILT(true), MOCHI_MATERIALIZE(true),
+    MOCHI_STRENGTH(true), MOCHI_CLEAR_FOLDERS(true), MOCHI_ADAPTIVE(true), MOCHI_TILT(true), MOCHI_MATERIALIZE(true),
 }
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
@@ -749,6 +749,10 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_mochi_glass_engine),
                     checked = settings.mochiGlassEngine,
                 ) { onChange(settings.copy(mochiGlassEngine = it)) }
+                GlassMotionRow.MOCHI_CLEAR_FOLDERS -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_mochi_clear_folders),
+                    checked = settings.mochiClearFolders,
+                ) { onChange(settings.copy(mochiClearFolders = it)) }
                 GlassMotionRow.MOCHI_ADAPTIVE -> SettingSwitchRow(
                     title = stringResource(R.string.switch_mochi_adaptive),
                     checked = settings.mochiAdaptive,
