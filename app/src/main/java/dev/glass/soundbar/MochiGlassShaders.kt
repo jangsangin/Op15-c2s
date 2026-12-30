@@ -512,9 +512,10 @@ half4 main(float2 coord) {
         if (t > 0.0) {
             float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
             float2 bend = n * (uBand.y * (0.25 * t + 0.75 * curve) * uBackScale);
+            float split = 0.28 * uBoost * uBoost;
             float3 lens = toStraight(sampleB(uv + bend, 1.0));
-            lens.r = toStraight(sampleB(uv + bend * 1.18, 1.0)).r;
-            lens.b = toStraight(sampleB(uv + bend * 0.82, 1.0)).b;
+            lens.r = toStraight(sampleB(uv + bend * (1.0 + split), 1.0)).r;
+            lens.b = toStraight(sampleB(uv + bend * (1.0 - split), 1.0)).b;
             lens = lens * uBand.z + uBand.w;
             res.rgb = mix(res.rgb, lens * res.a, uBoost * solid * 0.85 * smoothstep(0.0, 0.75, t));
             float side = pow(1.0 - abs(facing), 1.5);
@@ -524,7 +525,7 @@ half4 main(float2 coord) {
         float line = 1.0 - smoothstep(0.6, 1.7, X);
         float bloom = exp(-X / 3.5);
         float sheen = 0.07 * (1.0 - smoothstep(-0.9, 0.2, (P.y - uEl[0].y) / max(uEl[0].w, 1e-4)));
-        float a = uBoost * (line * (0.06 + 1.05 * power) + 0.42 * bloom * power + sheen * solid);
+        float a = uBoost * (0.25 + 1.15 * uBoost) * (line * (0.06 + 1.05 * power) + 0.42 * bloom * power + sheen * solid);
         a = clamp(a, 0.0, 1.0) * cov;
         res = float4(a + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
     }

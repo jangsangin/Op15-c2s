@@ -103,11 +103,15 @@ internal object MochiGlassOptics {
         val regular = if (dark) FaceDark else FaceLight
         val thick = if (dark) FaceThickDark else FaceThickLight
         val boost = g.strength.coerceIn(0f, 1f)
+        // Plain differences in strength are hard to see, so the upper part of the range rises faster.
+        val deep = boost * boost
         val clear = if (dark) FaceClearDark else FaceClearLight
         // Light surfaces carry dark text, so they keep more of their white veil.
         val clearing = if (dark) boost else boost * 0.5f
         val face = FloatArray(12) {
-            val base = regular[it] + (clear[it] - regular[it]) * clearing
+            // At full strength a dark surface loses its grey lift and shows the backdrop as it is.
+            val lift = if (dark && it % 4 == 3) 0.045f * deep else 0f
+            val base = regular[it] + (clear[it] - regular[it]) * clearing - lift
             base + (thick[it] - base) * t
         }
         val bleed = if (dark) BleedDark else BleedLight
@@ -208,7 +212,13 @@ internal object MochiGlassOptics {
         }
         put("uFade", 1f)
         put("uBoost", boost * g.amount)
-        put("uBand", (h * 0.24f).coerceIn(5f, 18f), reach(h) - 2f, if (dark) 1.3f else 1.05f, if (dark) 0.03f else 0.08f)
+        put(
+            "uBand",
+            (h * (0.10f + 0.28f * deep)).coerceIn(4f, 10f + 24f * deep),
+            (reach(h) - 2f) * (0.4f + 0.6f * boost),
+            if (dark) 1.1f + 0.45f * deep else 1.05f,
+            if (dark) 0.03f else 0.08f,
+        )
         return out
     }
 
