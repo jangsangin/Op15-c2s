@@ -330,6 +330,22 @@ half4 main(float2 coord) {
     // Most of an open folder is empty. Leaving here is what keeps scrolling smooth.
     if (uHollow > 0.5 && -d >= uBand.x) return half4(0.0);
     float2 uv = (P - uBackOrigin) * uBackScale;
+    // An open middle shows the real screen. Any picture drawn beside it leaves a seam, so only light goes on
+    // top, and it fades to nothing before the band ends.
+    if (uHollow > 0.5) {
+        if (cov <= 0.0) return half4(0.0);
+        float X = max(-d, 0.0);
+        float facing = clamp(dot(n, uLight), -1.0, 1.0);
+        float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);
+        float line = exp(-X * X / (1.1 * uRim.y * uRim.y));
+        float bloom = exp(-X / (2.6 * uRim.y));
+        float fade = 1.0 - smoothstep(0.0, uBand.x, X);
+        float a = (0.25 + 0.75 * uBoost) * uRim.x * (line * (0.14 + 0.5 * power) + bloom * (0.05 + 0.2 * power));
+        a = clamp(a, 0.0, 0.9) * fade * cov;
+        float3 behind = clamp(faceMatrix(toStraight(roughB(uv, 2.0))), 0.0, 1.0);
+        float3 light = mix(float3(1.0), clamp(behind * 1.5 + 0.4, 0.0, 1.0), 0.5);
+        return half4(float4(light * a, a) * uFade);
+    }
     // Gain and lift from the average brightness behind the whole surface.
     float2 adapt = float2(1.0, 0.0);
     if (uAdapt > 0.5) {
@@ -570,7 +586,6 @@ half4 main(float2 coord) {
     }
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.
-    if (uHollow > 0.5) res *= smoothstep(0.0, 0.7, clamp(1.0 - max(-d, 0.0) / uBand.x, 0.0, 1.0));
     return half4(res * uFade * clamp(roughB(uv, 2.0).a, 0.0, 1.0));
 }
 """

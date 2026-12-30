@@ -1172,6 +1172,8 @@ internal object NativeSystemUiGlass {
         "com.oplus.systemui.plugins.qs.",
         "com.oplus.systemui.media.",
         "com.oplus.systemui.common.dialog.",
+        // The tile grid module draws its horizontal sliders in views of its own.
+        "immo.controlcentre.",
     )
 
     private val notificationControlPrefixes = arrayOf(
@@ -2583,6 +2585,8 @@ internal object NativeSystemUiGlass {
             return AutoBlurEntry(AutoBlurKind.NOTIFICATION_CONTROL, WeakReference(host), proxy, config, role)
         }
         if (!matchedControlCenter) {
+            val parents = generateSequence(host as Any?) { (it as? View)?.parent }.take(5).joinToString(" < ") { it.javaClass.name }
+            ModuleDebugLog.i("GlassSoundbar", "Blurred surface left stock: ${host.width}x${host.height} $parents")
             return AutoBlurEntry(AutoBlurKind.NONE, null, null, null, LiquidGlassSurfaceRole.PANEL)
         }
 
