@@ -272,6 +272,7 @@ uniform float4 uHLM1;
 uniform float4 uHLM2;
 uniform float uHLOval;
 uniform float uTintA;
+uniform float4 uMilk;
 uniform float uTintGrow;
 uniform float uTintOn[12];
 uniform float4 uTM0;
@@ -402,6 +403,8 @@ half4 main(float2 coord) {
                 }
             }
             tA = uTintA * tintClip * tintGrad(dt);
+            // Switched-on tiles are milk glass: dense where the icon sits, clear towards the edge.
+            if (uMilk.x > 0.0) tA *= mix(uMilk.y, uMilk.z, smoothstep(0.0, uMilk.w, -d));
         }
     }
     float4 shadow = float4(0.0);
@@ -555,8 +558,8 @@ half4 main(float2 coord) {
     // outside, splits it slightly into colours, and catches light on two opposite sides only.
     if (uBoost > 0.0 && cov > 0.0) {
         float X = max(-d, 0.0);
-        // Filled controls, such as switched-on tiles, stay clean. Only the light touches them.
-        float solid = 1.0 - smoothstep(0.5, 0.9, tA);
+        // Controls filled with a colour stay clean. Only the light touches them.
+        float solid = uMilk.x > 0.0 ? 1.0 : 1.0 - smoothstep(0.5, 0.9, tA);
         // Rounding can push this past 1, and pow() of a negative number draws black lines.
         float facing = clamp(dot(n, uLight), -1.0, 1.0);
         float t = clamp(1.0 - X / uBand.x, 0.0, 1.0);
@@ -570,6 +573,7 @@ half4 main(float2 coord) {
             // Same colours as the flat middle, so the band has no visible inner frame.
             lens = faceMatrix(lens) * (1.0 + (uBand.z - 1.0) * t * t) + uBand.w * t * t;
             lens = filmed(lens, adapt.z) * adapt.x + adapt.y;
+            if (uMilk.x > 0.0) lens = applyLiquidTint(float4(lens, 1.0), lens, tA, uTM0, uTM1, uTM2).rgb;
             // Where the backdrop ends there is nothing to bend in.
             float known = smoothstep(0.1, 0.6, min(mid.a, min(far.a, near.a)));
             res.rgb = mix(res.rgb, lens * res.a, known * min(uBoost * 1.4, 1.0) * solid * smoothstep(0.0, 0.8, t));

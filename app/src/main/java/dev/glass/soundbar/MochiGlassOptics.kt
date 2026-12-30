@@ -148,6 +148,8 @@ internal data class MochiGlassInput(
     val adaptive: Boolean = false,
     /** Labels that stay white in light mode as well. */
     val lightLabels: Boolean = false,
+    /** Draws a white fill as milk glass instead of a flat white surface. */
+    val milky: Boolean = false,
     /** Direction towards the light, as a unit vector with y pointing down. */
     val lightX: Float = LIGHT_X,
     val lightY: Float = LIGHT_Y,
@@ -160,6 +162,9 @@ internal data class MochiGlassInput(
 
 /** Material numbers and uniform values. Pure Kotlin, so unit tests can check them. */
 internal object MochiGlassOptics {
+    /** How much of the white is left at the edge and in the middle of a switched-on tile. */
+    private const val MILK_EDGE = 0.56f
+    private const val MILK_MIDDLE = 0.87f
     private const val SUPER_K = 1.5286649465560913f
     private const val BACKDROP_FILTER_RADIUS = 12.79688f
     private const val MAX_LOD = 6
@@ -297,6 +302,8 @@ internal object MochiGlassOptics {
         rows("uHLM", HighlightMatrix)
         put("uHLOval", 0.5f)
         put("uTintA", tintAlpha)
+        val milk = g.milky && tintAlpha > 0.5f && min(g.tint[0], min(g.tint[1], g.tint[2])) > 0.9f
+        put("uMilk", if (milk) 1f else 0f, MILK_EDGE, MILK_MIDDLE, min(h * 0.2f, 14f))
         // mochi grows light tints by half a dp. The view would cut that flat at its edges.
         put("uTintGrow", 0f)
         out["uTintOn"] = FloatArray(12).also { it[0] = 1f }

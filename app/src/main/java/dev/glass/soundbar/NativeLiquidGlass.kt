@@ -685,6 +685,7 @@ internal object NativeLiquidGlass {
                 glow = GlassTouchEffects.glowFor(drawable, glassNight),
                 adaptive = target.opticalParams.mochiAdaptive,
                 lightLabels = lightLabels,
+                milky = !volume,
                 // Both follow the shade. The lock screen has its own backdrop, which they know nothing about.
                 tiltLight = target.opticalParams.mochiTiltLight && inShade,
                 materialize = target.opticalParams.mochiMaterialize && inShade,
