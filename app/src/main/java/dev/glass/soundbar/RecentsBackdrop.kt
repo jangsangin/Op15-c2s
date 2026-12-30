@@ -12,6 +12,10 @@ internal object RecentsBackdrop {
     private val overlays = WeakHashMap<View, RenderNode>()
     private val depthScale = ThreadLocal<Float>()
 
+    /** What the overview last drew over its wallpaper. Buttons there have to be covered in the same way. */
+    var scrimArgb = 0
+        private set
+
     fun scale(settings: PanelSettings, overview: Boolean): Float =
         if (overview && settings.enabled && settings.recentsLiquidGlass) {
             settings.recentsBackdropBlurScale.coerceIn(0f, 1f) / PanelSettings.DEFAULT_TINT_OPACITY
@@ -63,6 +67,13 @@ internal object RecentsBackdrop {
         }
         val rgb = Reflect.fieldOrNull(scrim, "mScrimColor") as? Int ?: return false
         val color = overlayColor(rgb, alpha, settings)
+        // It fades in. A few steps are enough, and each one rebuilds the button's glass.
+        val changed = kotlin.math.abs((color ushr 24) - (scrimArgb ushr 24)) >= 8 || color and 0xFFFFFF != scrimArgb and 0xFFFFFF
+        if (changed || alpha == 255) {
+            val before = scrimArgb
+            scrimArgb = color
+            if (before != color) root.post(NativeLauncherGlass::refreshRecents)
+        }
         val node = overlays.getOrPut(root.rootView) { RenderNode("ColorGlassOverviewScrim") }
         node.setPosition(0, 0, root.width, root.height)
         val recording = node.beginRecording(root.width, root.height)

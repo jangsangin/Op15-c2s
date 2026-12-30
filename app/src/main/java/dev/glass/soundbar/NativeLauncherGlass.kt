@@ -909,6 +909,14 @@ internal object NativeLauncherGlass {
         }
     }
 
+    fun refreshRecents() {
+        entries.entries.toList().forEach { (drawable, entry) ->
+            if (entry.lastFeature != LiquidGlassFeature.RECENTS) return@forEach
+            drawable.invalidateSelf()
+            entry.owner.get()?.invalidate()
+        }
+    }
+
     /** The wallpaper has been read or has changed. */
     fun onWallpaperReady() {
         entries.keys.toList().forEach { drawable ->

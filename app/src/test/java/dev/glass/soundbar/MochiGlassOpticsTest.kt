@@ -99,6 +99,15 @@ class MochiGlassOpticsTest {
         assertEquals(0f, settings.copy(mochiGlassEngine = false).effectiveOpticalParams().mochiDarkTint, 0f)
     }
 
+    @Test fun recentsButtonIsCoveredLikeItsSurroundings() {
+        val scrim = 0x4D404040
+        val clear = input(150f, 44f, 22f, true)
+        val face = MochiGlassOptics.uniforms(clear.copy(look = MochiLook(clarity = 1f).coveredBy(scrim))).getValue("uFace0")
+        val alpha = 0x4D / 255f
+        assertEquals(1f - alpha, face[0], 0.001f)
+        assertEquals(alpha * 0x40 / 255f, face[3], 0.001f)
+    }
+
     @Test fun tiltLightRestsAtTheUsualPlaceAndStaysInRange() {
         val rest = GlassTilt.angle(0f, 6.5f) * Math.PI / 180
         assertEquals(MochiGlassInput.LIGHT_X.toDouble(), Math.cos(rest), 0.001)

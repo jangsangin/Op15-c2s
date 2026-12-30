@@ -294,6 +294,9 @@ uniform float uAdapt;
 uniform float uBody;
 // Darkness of a tinted-window film, 0 to 1.
 uniform float uFilm;
+uniform float uBandLod;
+// The least blur anywhere. mochi leaves the middle of small shapes sharp.
+uniform float uLeastBlur;
 
 // Darkens like film on a window: colours stay, shadows deepen, and nothing turns grey.
 float3 filmed(float3 c, float k) {
@@ -353,7 +356,7 @@ half4 main(float2 coord) {
         float3 sum = toStraight(roughB(mid, lod))
             + toStraight(roughB(mid + off, lod)) + toStraight(roughB(mid - off, lod))
             + toStraight(roughB(mid + float2(off.x, -off.y), lod)) + toStraight(roughB(mid + float2(-off.x, off.y), lod));
-        float bright = dot(sum * 0.2, float3(0.2126, 0.7152, 0.0722));
+        float bright = dot(clamp(faceMatrix(sum * 0.2), 0.0, 1.0), float3(0.2126, 0.7152, 0.0722));
         if (uAdapt < 1.5) {
             adapt.z = 1.0 - (1.0 - uFilm) * (1.0 - 0.45 * smoothstep(0.3, 0.85, bright));
         } else {
@@ -416,7 +419,7 @@ half4 main(float2 coord) {
         float2 dispN = n * uBackScale;
         float disp = bevel(uInnerAmt, uInnerInvH, d);
         float2 lensUV = uv + disp * dispN;
-        float3 c = applyUnderTint(toStraight(sampleB(lensUV, lodFor(uBlurRadius * blurAt(disp + d)))));
+        float3 c = applyUnderTint(toStraight(sampleB(lensUV, lodFor(max(uLeastBlur, uBlurRadius * blurAt(disp + d))))));
         if (uBFEnabled > 0.5) {
             float2 off = float2(uBF.x);
             float bfRawLod = uBF.x * 4.0;
@@ -426,7 +429,7 @@ half4 main(float2 coord) {
         }
         if (uRefrOpacity > 0.0 && d > -1.0) {
             float disp2 = bevel(uOuterAmt, uOuterInvH, d);
-            float4 s2 = sampleB(uv + disp2 * dispN, lodFor(uBlurRadius * blurAt(disp2 + d)));
+            float4 s2 = sampleB(uv + disp2 * dispN, lodFor(max(uLeastBlur, uBlurRadius * blurAt(disp2 + d))));
             float3 c2 = s2.rgb * step(float3(1e-4), abs(s2.rgb));
             if (uUnderTint.a > 0.0) {
                 c2 = mix(c2, uUnderTint.rgb, uUnderTint.a);
@@ -559,9 +562,9 @@ half4 main(float2 coord) {
         if (t > 0.0 && solid > 0.01) {
             float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
             float2 bend = n * (uBand.y * (0.2 * t * t + 0.8 * curve) * uBackScale);
-            float4 mid = sampleB(uv + bend, 0.5);
-            float4 far = sampleB(uv + bend * (1.0 + uRim.z), 0.5);
-            float4 near = sampleB(uv + bend * (1.0 - uRim.z), 0.5);
+            float4 mid = sampleB(uv + bend, uBandLod);
+            float4 far = sampleB(uv + bend * (1.0 + uRim.z), uBandLod);
+            float4 near = sampleB(uv + bend * (1.0 - uRim.z), uBandLod);
             float3 lens = float3(toStraight(far).r, toStraight(mid).g, toStraight(near).b);
             // Same colours as the flat middle, so the band has no visible inner frame.
             lens = faceMatrix(lens) * (1.0 + (uBand.z - 1.0) * t * t) + uBand.w * t * t;

@@ -49,6 +49,7 @@ internal object NativeLiquidGlass {
         val opticalParams: GlassOpticalParams = GlassOpticalParams.DEFAULT,
         val glow: GlassGlow = GlassGlow.NONE,
         val wallpaper: Int = 0,
+        val scrim: Int = 0,
     )
 
     private class Renderer(
@@ -781,7 +782,9 @@ internal object NativeLiquidGlass {
         if (w <= 1f || h <= 1f) return null
         val renderer = renderers.getOrPut(drawable) { Renderer() }
         val shader = obtainBackdropShader() ?: return null
-        val wallpaper = if (target.opticalParams.mochiEngine && target.scope == LiquidGlassScope.LAUNCHER) {
+        val wallpaper = if (target.opticalParams.mochiEngine &&
+            (target.scope == LiquidGlassScope.LAUNCHER || target.scope == LiquidGlassScope.RECENTS)
+        ) {
             LauncherWallpaper.frame(host.context)
         } else null
         val density = host.resources.displayMetrics.density.coerceAtLeast(1f)
@@ -805,6 +808,7 @@ internal object NativeLiquidGlass {
                 ?: directTint(host, drawable),
             opticalParams = target.opticalParams,
             wallpaper = wallpaper?.id ?: 0,
+            scrim = if (target.scope == LiquidGlassScope.RECENTS) RecentsBackdrop.scrimArgb else 0,
         )
         renderer.backdropEffect?.let { current ->
             if (renderer.lastState == state) return current
@@ -812,12 +816,16 @@ internal object NativeLiquidGlass {
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
                 .let {
+                    if (target.scope == LiquidGlassScope.RECENTS) {
+                        val soft = if (wallpaper != null && it.look.blur == null) 10f else it.look.blur
+                        return@let it.copy(look = it.look.coveredBy(state.scrim).copy(blur = soft, softEdge = true))
+                    }
                     if (target.scope != LiquidGlassScope.LAUNCHER) return@let it
                     // The app drawer dims and blurs the wallpaper around its folders. Match what lies around the glass.
                     val inDrawer = host.javaClass.simpleName == "OplusCategoryIconContainer"
                     var look = if (inDrawer) it.look.dimmedLikeDrawer(state.night) else it.look
                     if (wallpaper != null && look.blur == null && look.clarity > 0.95f) {
-                        look = look.copy(blur = if (inDrawer) 2.5f else 0.3f)
+                        look = look.copy(blur = if (inDrawer) 2.5f else 0.3f, softEdge = inDrawer)
                     }
                     // Icons need no protection from a bright backdrop, and a darker folder would stand out.
                     it.copy(adaptive = false, look = look)

@@ -52,12 +52,30 @@ internal data class MochiLook(
     val rimWidth: Float = 1f,
     /** Tinted-window film, 0 to 1. */
     val film: Float = 0f,
+    /** Blurs what the edge bends in as much as the rest, for surfaces on a blurred screen. */
+    val softEdge: Boolean = false,
 ) {
     /** Measured on ColorOS 17 screenshots: 0.57 of the wallpaper plus 0.05 in dark mode, slightly more in light mode. */
     fun dimmedLikeDrawer(night: Boolean): MochiLook {
         val lift = if (night) 0.05f else 0.055f
         val gain = if (night) 0.57f else 0.62f
-        val flat = 1f - 2f * lift
+        return dimmed(gain, lift)
+    }
+
+    /**
+     * The overview covers its wallpaper with a plain colour that the button's backdrop lacks. Without a known
+     * colour this uses 0.70 plus 0.078, measured on a ColorOS 17 screenshot.
+     */
+    fun coveredBy(scrimArgb: Int): MochiLook {
+        val alpha = (scrimArgb ushr 24) / 255f
+        if (alpha <= 0f) return dimmed(0.70f, 0.078f)
+        val luma = (0.2126f * (scrimArgb shr 16 and 0xFF) + 0.7152f * (scrimArgb shr 8 and 0xFF) + 0.0722f * (scrimArgb and 0xFF)) / 255f
+        return dimmed(1f - alpha, alpha * luma)
+    }
+
+    /** Turns every colour c into gain * c + lift. */
+    private fun dimmed(gain: Float, lift: Float): MochiLook {
+        val flat = (1f - 2f * lift).let { if (kotlin.math.abs(it) < 0.05f) 0.05f else it }
         return copy(brightness = brightness * gain / flat, contrast = contrast * flat)
     }
 
@@ -304,6 +322,9 @@ internal object MochiGlassOptics {
             0.02f,
         )
         put("uBody", (0.32f * deep * look.refraction * g.amount).coerceIn(0f, 0.45f))
+        val blurred = lod((look.blur ?: 1f) * g.scale)
+        put("uLeastBlur", if (look.softEdge) (look.blur ?: 1f) * g.scale else 0f)
+        put("uBandLod", if (look.softEdge) max(0.5f, blurred - 0.3f) else 0.5f)
         put("uFilm", 0.8f * look.film.coerceIn(0f, 1f))
         put("uLight", g.lightX, g.lightY)
         put("uAdapt", if (!g.adaptive) 0f else if (dark || g.lightLabels) 1f else 2f)
