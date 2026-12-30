@@ -8,6 +8,7 @@ import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.graphics.drawable.Drawable
+import android.os.SystemClock
 import java.util.WeakHashMap
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -21,6 +22,8 @@ import kotlin.math.min
  */
 internal object MochiGlassEngine {
     private const val TAG = "GlassSoundbar"
+    /** How long the last shared picture may stand in while the shade fades out or changes pages. */
+    private const val HOLD_MS = 400L
     // The shade backdrop is already blurred, so one texel per dp is enough.
     private const val SCALE = 1f
 
@@ -38,7 +41,8 @@ internal object MochiGlassEngine {
         val amount: Float,
         val glow: GlassGlow,
     ) {
-        fun with(look: MochiLook) = Surface(width, height, radius, density, dark, thickness, strength, look, tint, amount, glow)
+        fun with(look: MochiLook = this.look, amount: Float = this.amount) =
+            Surface(width, height, radius, density, dark, thickness, strength, look, tint, amount, glow)
     }
 
     private class Nodes {
@@ -46,6 +50,7 @@ internal object MochiGlassEngine {
         val glass = RenderNode("MochiGlass")
         val direct = RenderNode("MochiDirect")
         var directInput: MochiGlassInput? = null
+        var lastShared = 0L
         val matrix = Matrix()
         var captured = false
         var input: MochiGlassInput? = null
@@ -96,7 +101,11 @@ internal object MochiGlassEngine {
         if (backdrop == null && scope == LiquidGlassScope.CONTROL_CENTER) NativeSystemUiGlass.recoverScrimBackdrop(host)
         val state = nodes.getOrPut(drawable) { Nodes() }
         return runCatching {
-            val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface, backdrop)
+            // The tile's own blur amount sinks to zero and then reads as full, which would flash at the end.
+            // The shared picture already fades with the shade, so the optics stay constant here.
+            val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface.with(amount = 1f), backdrop) ||
+                backdrop == null && scope.usesCapturedScrim && drawHeld(state, canvas, bounds)
+            if (backdrop != null && drawn) state.lastShared = SystemClock.uptimeMillis()
             if (!drawn) drawDirect(state, canvas, bounds, surface, drawOwnBlur)
             val report = "$scope ${if (drawn) "shared backdrop" else "own blur"}"
             if (reported.add(report)) ModuleDebugLog.i(TAG, "Mochi glass drawing: $report ${bounds.width()}x${bounds.height()}")
@@ -105,12 +114,28 @@ internal object MochiGlassEngine {
     }
 
     /**
+     * The shade drops its backdrop slightly before the tiles are gone. Changing to the tile's own blur for
+     * those last frames is a visible flicker, so the previous picture is drawn once more.
+     */
+    private fun drawHeld(state: Nodes, canvas: Canvas, bounds: Rect): Boolean {
+        if (!state.captured || !state.glass.hasDisplayList()) return false
+        if (SystemClock.uptimeMillis() - state.lastShared > HOLD_MS) return false
+        val node = state.glass
+        node.setPosition(bounds.left, bounds.top, bounds.left + node.width, bounds.top + node.height)
+        canvas.save()
+        canvas.clipRect(bounds)
+        canvas.drawRenderNode(node)
+        canvas.restore()
+        return true
+    }
+
+    /**
      * The node holds the surface's own blur at its real size and place, exactly like the regular engine.
      * ColorOS reads the blur position from there, so it must not sit in a scaled or nested node.
      */
     private fun drawDirect(state: Nodes, canvas: Canvas, bounds: Rect, surface: Surface, drawOwnBlur: (Canvas) -> Unit) {
         // A custom blur radius already applies to the surface's own blur.
-        val s = if (surface.look.blur == null) surface else surface.with(surface.look.copy(blur = 0.5f))
+        val s = if (surface.look.blur == null) surface else surface.with(look = surface.look.copy(blur = 0.5f))
         val node = state.direct
         node.setPosition(bounds.left, bounds.top, bounds.right, bounds.bottom)
         val target = node.beginRecording(bounds.width(), bounds.height())
