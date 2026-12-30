@@ -637,11 +637,16 @@ internal object NativeLiquidGlass {
         if (target.opticalParams.mochiEngine && mochiSupports(target.scope, target.role)) {
             val night = host.resources.configuration.isNightModeActive
             val volume = target.scope == LiquidGlassScope.VOLUME
+            // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
+            val veilLevel = if (volume && target.tintEnabled) 1f else MochiLook.veilLevel(
+                target.opticalParams, target.opacityScale,
+                LiquidGlassParams.ios27TintProfile(0.5f, night, LiquidGlassSurfaceRole.PANEL).veilAlpha,
+            )
             val surface = MochiGlassEngine.Surface(
                 width = w, height = h, radius = radius, density = density, dark = night,
-                // The clear-to-tinted slider's upper half selects the thicker material.
-                // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
-                thickness = if (volume && target.tintEnabled) 0f else target.opacityScale - 1f,
+                // The clear-to-tinted slider: its lower half removes the veil, its upper half thickens it.
+                thickness = veilLevel - 1f,
+                look = MochiLook.of(target.opticalParams, veilLevel),
                 strength = target.opticalParams.mochiStrength,
                 // Only the surface's own colour. The material brings its own veil.
                 tint = when {

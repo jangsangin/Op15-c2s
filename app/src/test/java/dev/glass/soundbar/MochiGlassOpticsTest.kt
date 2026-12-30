@@ -51,6 +51,24 @@ class MochiGlassOpticsTest {
         }
     }
 
+    @Test fun clearSliderRemovesTheVeil() {
+        val p = GlassOpticalParams.DEFAULT
+        assertEquals(1f, MochiLook.of(p, MochiLook.veilLevel(p, 0f, 0.2f)).clarity, 0f)
+        assertEquals(0f, MochiLook.of(p, MochiLook.veilLevel(p, 1f, 0.2f)).clarity, 0f)
+        assertEquals(2f, MochiLook.veilLevel(p, 2f, 0.2f), 0f)
+        val custom = p.copy(customTint = true, tintAlphaScale = 0f)
+        assertEquals(1f, MochiLook.of(custom, MochiLook.veilLevel(custom, 2f, 0.2f)).clarity, 0f)
+        for (dark in listOf(true, false)) {
+            val clear = MochiGlassOptics.uniforms(input(170f, 80f, 28f, dark).copy(look = MochiLook(clarity = 1f)))
+            assertEquals(listOf(1f, 0f, 0f, 0f), clear.getValue("uFace0").toList())
+            assertEquals(0f, clear.getValue("uLumaComp")[0], 0f)
+        }
+    }
+
+    @Test fun untouchedParametersKeepTheEngineDefaults() {
+        assertEquals(MochiLook(), MochiLook.of(GlassOpticalParams.DEFAULT, 1f))
+    }
+
     @Test fun levelsStayBoundedAndFitTheAtlas() {
         for (short in listOf(40f, 64f, 170f, 400f)) {
             val lod = MochiGlassOptics.maxLod(short, 1f, 1f)

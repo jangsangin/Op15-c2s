@@ -791,7 +791,7 @@ internal fun ShadeBackdropControlsSection(
                     },
                 )
                 ShadeBackdropRow.SHADE_OPACITY -> SettingsSlider(
-                    title = stringResource(R.string.shade_overlay_opacity_title),
+                    title = "${stringResource(R.string.shade_overlay_opacity_title)} · ${(shadeOpacity * 100f).roundToInt()}%",
                     value = shadeOpacity,
                     defaultValue = PanelSettings.DEFAULT_TINT_OPACITY,
                     onValueChange = { shadeOpacity = it },
@@ -802,7 +802,7 @@ internal fun ShadeBackdropControlsSection(
                     },
                 )
                 ShadeBackdropRow.SHADE_BLUR -> SettingsSlider(
-                    title = stringResource(R.string.shade_blur_scale_title),
+                    title = "${stringResource(R.string.shade_blur_scale_title)} · ${(shadeBlur * 100f).roundToInt()}%",
                     value = shadeBlur,
                     defaultValue = PanelSettings.DEFAULT_TINT_OPACITY,
                     onValueChange = { shadeBlur = it },

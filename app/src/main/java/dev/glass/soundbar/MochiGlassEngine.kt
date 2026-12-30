@@ -33,10 +33,13 @@ internal object MochiGlassEngine {
         val dark: Boolean,
         val thickness: Float,
         val strength: Float,
+        val look: MochiLook,
         val tint: FloatArray,
         val amount: Float,
         val glow: GlassGlow,
-    )
+    ) {
+        fun with(look: MochiLook) = Surface(width, height, radius, density, dark, thickness, strength, look, tint, amount, glow)
+    }
 
     private class Nodes {
         val levels = ArrayList<RenderNode>()
@@ -105,7 +108,9 @@ internal object MochiGlassEngine {
      * The node holds the surface's own blur at its real size and place, exactly like the regular engine.
      * ColorOS reads the blur position from there, so it must not sit in a scaled or nested node.
      */
-    private fun drawDirect(state: Nodes, canvas: Canvas, bounds: Rect, s: Surface, drawOwnBlur: (Canvas) -> Unit) {
+    private fun drawDirect(state: Nodes, canvas: Canvas, bounds: Rect, surface: Surface, drawOwnBlur: (Canvas) -> Unit) {
+        // A custom blur radius already applies to the surface's own blur.
+        val s = if (surface.look.blur == null) surface else surface.with(surface.look.copy(blur = 0.5f))
         val node = state.direct
         node.setPosition(bounds.left, bounds.top, bounds.right, bounds.bottom)
         val target = node.beginRecording(bounds.width(), bounds.height())
@@ -142,13 +147,14 @@ internal object MochiGlassEngine {
             maxLod = maxLod, scale = scale,
             pressX = s.glow.x / density, pressY = s.glow.y / density,
             press = (s.glow.strength / glowScale).coerceIn(0f, 1f),
+            look = s.look,
         )
     }
 
     private fun drawGlass(state: Nodes, canvas: Canvas, bounds: Rect, s: Surface, backdrop: RenderNode): Boolean {
         val density = s.density
         val shortEdge = min(s.width, s.height) / density
-        val pad = MochiGlassOptics.reach(shortEdge) * density
+        val pad = MochiGlassOptics.reach(shortEdge, s.look.refraction) * density
         // Never look past the backdrop. Empty pixels there would turn into black edges.
         val left = max(-pad, scrimRect.left)
         val top = max(-pad, scrimRect.top)
@@ -159,7 +165,7 @@ internal object MochiGlassEngine {
         val validHeight = (bottom - top) * toTexel
         if (validWidth < 4f || validHeight < 4f) return false
 
-        val maxLod = MochiGlassOptics.maxLod(shortEdge, s.thickness, SCALE)
+        val maxLod = MochiGlassOptics.maxLod(shortEdge, s.thickness, SCALE, s.look.blur)
         val align = 1 shl maxLod
         val backWidth = (ceil(validWidth).toInt() + align - 1) / align * align
         val backHeight = (ceil(validHeight).toInt() + align - 1) / align * align

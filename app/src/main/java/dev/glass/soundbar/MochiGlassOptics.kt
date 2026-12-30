@@ -36,6 +36,48 @@ private val FaceThickDark = saturate(1.5f, 0.3f, 32f / 255f)
 private val FaceClearLight = saturate(1.7f, 0.85f, 0.2f)
 private val FaceClearDark = saturate(1.5f, 1.2f, 0.045f)
 
+/** The user's glass sliders, translated for this engine. The defaults change nothing. */
+internal data class MochiLook(
+    /** 0 keeps the material's veil, 1 removes it. */
+    val clarity: Float = 0f,
+    /** Blur of the glass itself in dp, or null for the engine's own choice. */
+    val blur: Float? = null,
+    val refraction: Float = 1f,
+    val bevel: Float = 1f,
+    val dispersion: Float = 0f,
+    val saturation: Float = 1f,
+    val brightness: Float = 1f,
+    val contrast: Float = 1f,
+    val rim: Float = 1f,
+    val rimWidth: Float = 1f,
+) {
+    companion object {
+        /**
+         * How much veil the user asked for: 0 is none, 1 the regular material, 2 the thickest.
+         * [veilAlpha] is the regular veil that a custom overlay opacity is measured against.
+         */
+        fun veilLevel(p: GlassOpticalParams, opacityScale: Float, veilAlpha: Float): Float {
+            if (!p.customTint) return (opacityScale * p.tintAlphaScale).coerceIn(0f, 2f)
+            val base = veilAlpha.coerceIn(0.05f, 0.9f)
+            val alpha = p.tintAlphaScale
+            return if (alpha <= base) alpha / base else 1f + ((alpha - base) / (0.95f - base)).coerceIn(0f, 1f)
+        }
+
+        fun of(p: GlassOpticalParams, veilLevel: Float) = MochiLook(
+            clarity = (1f - veilLevel).coerceIn(0f, 1f),
+            blur = if (p.customBlur) p.blurRadius * 0.4f else null,
+            refraction = p.refractionScale,
+            bevel = p.bevelScale / GlassOpticalParams.DEFAULT.bevelScale,
+            dispersion = p.dispersionScale,
+            saturation = p.saturationScale,
+            brightness = p.depthOrBrightness,
+            contrast = 0.5f + 0.5f * p.glowOrContrast,
+            rim = p.rimScale,
+            rimWidth = p.rimWidthScale,
+        )
+    }
+}
+
 /** One glass surface. Lengths are dp except [scale], which is backdrop texels per dp. */
 internal data class MochiGlassInput(
     val width: Float,
@@ -61,6 +103,7 @@ internal data class MochiGlassInput(
     val pressX: Float = 0f,
     val pressY: Float = 0f,
     val press: Float = 0f,
+    val look: MochiLook = MochiLook(),
 )
 
 /** Material numbers and uniform values. Pure Kotlin, so unit tests can check them. */
@@ -79,14 +122,15 @@ internal object MochiGlassOptics {
         (8f - 6f * strength.coerceIn(0f, 1f)) + 8f * thickness.coerceIn(0f, 1f)
 
     /** How many half-size backdrop levels the widest blur needs. */
-    fun maxLod(shortEdge: Float, thickness: Float, scale: Float): Int {
-        var need = max(lod(blurRadius(thickness) * scale), lod(BACKDROP_FILTER_RADIUS * scale) + 1f)
+    fun maxLod(shortEdge: Float, thickness: Float, scale: Float, blur: Float? = null): Int {
+        var need = max(lod((blur ?: blurRadius(thickness)) * scale), lod(BACKDROP_FILTER_RADIUS * scale) + 1f)
         if (edgeWeight(shortEdge) > 0f) need = max(need, lod(0.28f * shortEdge * scale))
         return ceil(need).toInt().coerceIn(1, MAX_LOD)
     }
 
     /** How far outside the glass the lens looks, in dp. */
-    fun reach(shortEdge: Float): Float = (max(shortEdge / 4f, 16f) + 20f).coerceAtMost(56f)
+    fun reach(shortEdge: Float, refraction: Float = 1f): Float =
+        (max(shortEdge / 4f, 16f) + 20f).coerceAtMost(56f) * refraction.coerceIn(1f, 1.6f)
 
     fun atlasWidth(width: Int, maxLod: Int): Int = max(width, width - (width shr maxLod) + 2 * (maxLod - 1))
 
@@ -108,12 +152,18 @@ internal object MochiGlassOptics {
         val clear = if (dark) FaceClearDark else FaceClearLight
         // Light surfaces carry dark text, so they keep more of their white veil.
         val clearing = if (dark) boost else boost * 0.5f
+        val look = g.look
+        val clarity = look.clarity.coerceIn(0f, 1f)
+        val veil = 1f - clarity
         val face = FloatArray(12) {
             // At full strength a dark surface loses its grey lift and shows the backdrop as it is.
             val lift = if (dark && it % 4 == 3) 0.045f * deep else 0f
             val base = regular[it] + (clear[it] - regular[it]) * clearing - lift
-            base + (thick[it] - base) * t
+            val material = base + (thick[it] - base) * t
+            val plain = if (it / 4 == it % 4) 1f else 0f
+            material * veil + plain * clarity
         }
+        grade(face, look)
         val bleed = if (dark) BleedDark else BleedLight
         val radius = g.radius.coerceIn(0f, h / 2f)
         val corner = if (radius <= 0f) floatArrayOf(0.01f, 1f, 1f) else {
@@ -142,7 +192,7 @@ internal object MochiGlassOptics {
         out["uEl"] = FloatArray(48).also { it[0] = hw; it[1] = hh; it[2] = hw; it[3] = hh }
         out["uElR"] = FloatArray(48).also { corner.copyInto(it) }
         rows("uFace", face)
-        put("uLumaComp", if (dark) (0.4f + (h - 64f) / 160f).coerceIn(0.4f, 0.65f) else 0.06f)
+        put("uLumaComp", veil * if (dark) (0.4f + (h - 64f) / 160f).coerceIn(0.4f, 0.65f) else 0.06f)
         put("uLane0", 0f, 0f)
         put(
             "uValid",
@@ -157,21 +207,21 @@ internal object MochiGlassOptics {
         put("uCapOn", 0f)
         put("uUnderTint", 0f, 0f, 0f, 0f)
 
-        put("uInnerAmt", -min(h / 2f, 60f) * g.amount)
+        put("uInnerAmt", -min(h / 2f, 60f) * g.amount * look.refraction.coerceAtMost(1f))
         put("uInnerInvH", 1f / (min(20f, h / 4f) * (1f + 0.8f * boost)))
         put("uOuterAmt", max(h / 4f, 16f) * g.amount)
         put("uOuterInvH", 1f / max(h / 5f, 16f))
         put("uRefrOpacity", 0.6f)
-        put("uBlurRadius", blurRadius(t, boost) * g.scale)
+        put("uBlurRadius", (look.blur ?: (blurRadius(t, boost) * veil + 0.5f * clarity)) * g.scale)
         put("uBlurAlpha", a0, a0 / 2f, a0 / 2f - 0.5f, -0.5f)
         put("uBlurDist", -h / 2f, -1f, 0f, 0f)
         put("uBleedAmt", 0.35f * h)
         put("uBleedInvH", 1f / (0.35f * h))
         out["uBleedLod"] = level(lod(0.28f * h * g.scale))
-        put("uBleedOpacity", if (!full) 0f else if (dark) a0 else 0.625f * a0)
+        put("uBleedOpacity", if (!full) 0f else veil * if (dark) a0 else 0.625f * a0)
         if (dark) put("uBleedDarken", -1f, 1f) else put("uBleedDarken", 1f, 0f)
         rows("uBleed", bleed)
-        val soft = 1f - 0.85f * boost * (1f - t)
+        val soft = veil * (1f - 0.85f * boost * (1f - t))
         put("uBF", filterLod * 0.25f, if (dark) 0.8999f * soft else 0f, if (dark) 0f else 0.8999f * soft, 0.5f * soft)
         out["uBFLod"] = level(filterLod)
         put("uBFEnabled", 1f)
@@ -214,12 +264,25 @@ internal object MochiGlassOptics {
         put("uBoost", boost * g.amount)
         put(
             "uBand",
-            (h * (0.10f + 0.28f * deep)).coerceIn(4f, 10f + 24f * deep),
-            (reach(h) - 2f) * (0.4f + 0.6f * boost),
+            ((h * (0.10f + 0.28f * deep)).coerceIn(4f, 10f + 24f * deep) * look.bevel).coerceIn(1.5f, max(h * 0.5f, 1.5f)),
+            (reach(h) - 2f) * (0.4f + 0.6f * boost) * look.refraction,
             if (dark) 1.1f + 0.45f * deep else 1.05f,
-            if (dark) 0.03f else 0.08f,
+            veil * if (dark) 0.03f else 0.08f,
         )
+        put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.28f * deep + 0.35f * look.dispersion)
         return out
+    }
+
+    /** Applies saturation, brightness and contrast to a colour matrix of three rows. */
+    private fun grade(m: FloatArray, look: MochiLook) {
+        val weights = floatArrayOf(0.2126f, 0.7152f, 0.0722f)
+        val gain = look.brightness * look.contrast
+        for (row in 0..2) {
+            val at = row * 4
+            val sum = m[at] + m[at + 1] + m[at + 2]
+            for (i in 0..2) m[at + i] = gain * (look.saturation * m[at + i] + (1f - look.saturation) * sum * weights[i])
+            m[at + 3] = gain * m[at + 3] + 0.5f * (1f - look.contrast)
+        }
     }
 
     private fun tintMatrix(r: Float, g: Float, b: Float, darkVariant: Boolean): FloatArray {

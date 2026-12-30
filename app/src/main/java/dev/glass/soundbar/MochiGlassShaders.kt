@@ -281,6 +281,8 @@ uniform float uFade;
 uniform float uBoost;
 // Edge band: width and bend in dp, then gain and lift of what shows through it.
 uniform float4 uBand;
+// Edge light: brightness and width factors, then how far red and blue split.
+uniform float3 uRim;
 
 float blurAt(float x) {
     return uBlurAlpha.x - (uBlurAlpha.y * ramp(x, uBlurDist.x, uBlurDist.y) + uBlurAlpha.z * ramp(x, uBlurDist.y, uBlurDist.z) + uBlurAlpha.w * ramp(x, uBlurDist.z, uBlurDist.w));
@@ -490,6 +492,7 @@ half4 main(float2 coord) {
         float DK = pd * clamp((c - 0.59326) / 0.40674, 0.0, 1.0);
         float DF = pd * clamp((-c - 0.59326) / 0.40674, 0.0, 1.0);
         float H = X < -5.0 ? 0.0 : K + F + DK / (1.0 + 11.336 * (1.0 - DK)) + DF / (1.0 + 11.336 * (1.0 - DF));
+        H *= uRim.x * (1.0 - 0.6 * uBoost);
         if (H > 1e-4) {
             float3 dst = res.rgb;
             if (res.a < 0.9999) {
@@ -512,22 +515,23 @@ half4 main(float2 coord) {
         if (t > 0.0) {
             float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
             float2 bend = n * (uBand.y * (0.25 * t + 0.75 * curve) * uBackScale);
-            float split = 0.28 * uBoost * uBoost;
             float3 lens = toStraight(sampleB(uv + bend, 1.0));
-            lens.r = toStraight(sampleB(uv + bend * (1.0 + split), 1.0)).r;
-            lens.b = toStraight(sampleB(uv + bend * (1.0 - split), 1.0)).b;
+            lens.r = toStraight(sampleB(uv + bend * (1.0 + uRim.z), 1.0)).r;
+            lens.b = toStraight(sampleB(uv + bend * (1.0 - uRim.z), 1.0)).b;
             lens = lens * uBand.z + uBand.w;
             res.rgb = mix(res.rgb, lens * res.a, uBoost * solid * 0.85 * smoothstep(0.0, 0.75, t));
             float side = pow(1.0 - abs(facing), 1.5);
             res.rgb *= 1.0 - uBoost * 0.45 * t * t * side;
         }
         float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);
-        float line = 1.0 - smoothstep(0.6, 1.7, X);
-        float bloom = exp(-X / 3.5);
+        float line = 1.0 - smoothstep(0.2 * uRim.y, 2.4 * uRim.y, X);
+        float bloom = exp(-X / (4.0 * uRim.y));
         float sheen = 0.07 * (1.0 - smoothstep(-0.9, 0.2, (P.y - uEl[0].y) / max(uEl[0].w, 1e-4)));
-        float a = uBoost * (0.25 + 1.15 * uBoost) * (line * (0.06 + 1.05 * power) + 0.42 * bloom * power + sheen * solid);
-        a = clamp(a, 0.0, 1.0) * cov;
-        res = float4(a + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
+        float a = uBoost * (0.25 + 1.15 * uBoost) * (uRim.x * (line * (0.04 + 0.62 * power) + 0.4 * bloom * power) + sheen * solid);
+        a = clamp(a, 0.0, 0.95) * cov;
+        // Light on glass carries some of the colour behind it. Pure white reads as a drawn outline.
+        float3 light = mix(float3(1.0), clamp(res.rgb * 1.5 + 0.4, 0.0, 1.0), 0.5);
+        res = float4(a * light + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
     }
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.
