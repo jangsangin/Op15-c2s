@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
@@ -22,6 +23,7 @@ import kotlin.math.hypot
 internal object GlassTouchEffects {
     private const val HOLD_TIMEOUT_MS = 4_000L
     private const val MAX_PRESSES = 4
+    private const val STOCK_LIGHT_FADE_MS = 700L
 
     /** A visible glass surface that could respond to a touch. */
     internal class Surface(val drawable: Drawable, val host: View, val role: LiquidGlassSurfaceRole, val scope: LiquidGlassScope)
@@ -40,6 +42,14 @@ internal object GlassTouchEffects {
         val matrix = Matrix()
     }
 
+    /** The latest touch in a window, whether or not the glass answers it. */
+    private var touchRoot: WeakReference<View>? = null
+    private var touchX = 0f
+    private var touchY = 0f
+    private var touchHeld = false
+    private var touchEnded = 0L
+    private var stockLightHost: WeakReference<View>? = null
+
     private val presses = ArrayList<Press>()
     private var active: Press? = null
     private var root: WeakReference<View>? = null
@@ -56,6 +66,7 @@ internal object GlassTouchEffects {
     fun onDispatch(view: ViewGroup, event: MotionEvent) {
         // Only the root has a non-View parent. Nested groups see the same event again.
         if (view.parent is View) return
+        trackTouch(view, event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> onDown(view, event)
             MotionEvent.ACTION_MOVE -> if (root?.get() === view) onMove(event)
@@ -63,10 +74,57 @@ internal object GlassTouchEffects {
         }
     }
 
+    private fun trackTouch(view: View, event: MotionEvent) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchRoot = WeakReference(view)
+                touchX = event.x
+                touchY = event.y
+                touchHeld = true
+                stockLightHost = null
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (touchRoot?.get() === view) {
+                touchHeld = false
+                touchEnded = SystemClock.uptimeMillis()
+            }
+        }
+    }
+
+    /**
+     * SystemUI's own press light is hidden on glass because it also draws edges at rest. The touched tile keeps it
+     * while the finger is down and while it fades out. The engine's light then stays off, or both would add up.
+     */
+    fun showsStockLight(host: View): Boolean {
+        if (touchRoot?.get() !== host.rootView) return false
+        if (!touchHeld && SystemClock.uptimeMillis() - touchEnded > STOCK_LIGHT_FADE_MS) return false
+        val known = stockLightHost?.get()
+        if (known === host) return true
+        if (!contains(host, touchX, touchY)) return false
+        if (known == null) ModuleDebugLog.i("GlassSoundbar", "Stock press light kept on ${host.javaClass.name}")
+        stockLightHost = WeakReference(host)
+        return true
+    }
+
+    private fun hasStockLight(host: View?): Boolean {
+        val lit = stockLightHost?.get() ?: return false
+        if (host == null || lit.rootView !== host.rootView) return false
+        return lit === host || isInside(lit, host) || isInside(host, lit)
+    }
+
+    private fun isInside(view: View, ancestor: View): Boolean {
+        var parent = view.parent
+        while (parent is View) {
+            if (parent === ancestor) return true
+            parent = parent.parent
+        }
+        return false
+    }
+
     fun glowFor(drawable: Drawable, night: Boolean): GlassGlow {
         for (i in presses.indices.reversed()) {
             val press = presses[i]
             if (press.drawable !== drawable) continue
+            if (hasStockLight(press.host.get())) return GlassGlow.NONE
             val glow = press.motion.glow(night)
             if (glow === GlassGlow.NONE) return glow
             val bounds = drawable.bounds
@@ -85,6 +143,7 @@ internal object GlassTouchEffects {
             .filter { contains(it.host, event.x, event.y) }
             .minByOrNull { it.host.width.toLong() * it.host.height } ?: return
         val host = surface.host
+        ModuleDebugLog.i("GlassSoundbar", "Glass press: ${surface.scope} ${surface.role} ${host.javaClass.name}")
         val slider = surface.role == LiquidGlassSurfaceRole.SLIDER_TRACK ||
             surface.role == LiquidGlassSurfaceRole.SLIDER_PROGRESS
         val deformed = if (settings.glassPressDeform && surface.role == LiquidGlassSurfaceRole.BUTTON) {

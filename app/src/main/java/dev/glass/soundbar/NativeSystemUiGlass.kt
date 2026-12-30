@@ -778,6 +778,11 @@ internal object NativeSystemUiGlass {
         }
     }
 
+    /** Whether a control center tile may show SystemUI's own press light on top of the engine's glass. */
+    fun keepsStockPressLight(view: View?): Boolean = view != null &&
+        PanelSettings.read(view.context).mochiGlassEngine && isControlCenterHost(view) &&
+        GlassTouchEffects.showsStockLight(view)
+
     fun shouldHideStrokeForView(view: View?): Boolean {
         val ctx = resolveContext(view?.context) ?: return false
         val settings = PanelSettings.read(ctx)

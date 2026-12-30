@@ -1629,9 +1629,14 @@ class SoundbarModule : XposedModule() {
                     }.forEach { method ->
                         hook(method).intercept { chain ->
                             val drawable = chain.thisObject as? android.graphics.drawable.Drawable
-                            val host = drawable?.callback as? android.view.View
+                            // The light can sit inside another drawable of the tile.
+                            var owner: Any? = drawable?.callback
+                            repeat(4) { (owner as? android.graphics.drawable.Drawable)?.let { owner = it.callback } }
+                            val host = owner as? android.view.View
                             val isVolume = host != null && host.javaClass.name.startsWith("com.oplus.systemui.volume.")
-                            if (!isVolume && NativeSystemUiGlass.shouldHideStrokeForView(host)) {
+                            if (!isVolume && NativeSystemUiGlass.shouldHideStrokeForView(host) &&
+                                !NativeSystemUiGlass.keepsStockPressLight(host)
+                            ) {
                                 null
                             } else {
                                 chain.proceed()
