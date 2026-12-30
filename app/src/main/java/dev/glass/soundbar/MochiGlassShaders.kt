@@ -499,6 +499,8 @@ half4 main(float2 coord) {
             dst += (1.0 - res.a) * pageSample;
         }
         res = applyLiquidTint(res, dst, tA, uTM0, uTM1, uTM2);
+        // A dark backdrop turns milk glass grey. Raise what shines through and keep only its colour.
+        if (uMilk.x > 0.0) res.rgb = res.a - (res.a - res.rgb) * 0.4;
     }
     if (uPrIdx >= 0.0) {
         float ci = uCount < 1.5 ? cov : clamp(0.5 - supercircle(abs(P - uPrEl.xy), uPrEl.zw, uPrElR.x, uPrElR.yz).x / fw, 0.0, 1.0);
@@ -575,10 +577,11 @@ half4 main(float2 coord) {
             lens = filmed(lens, adapt.z) * adapt.x + adapt.y;
             // The white thins out only in the curved rim. A wider fade reads as a grey ring.
             if (uMilk.x > 0.0) lens = applyLiquidTint(float4(lens, 1.0), lens, tA * (1.0 - 0.6 * t * t), uTM0, uTM1, uTM2).rgb;
+            if (uMilk.x > 0.0) lens = 1.0 - (1.0 - lens) * mix(0.4, 0.62, t * t);
             // Where the backdrop ends there is nothing to bend in.
             float known = smoothstep(0.1, 0.6, min(mid.a, min(far.a, near.a)));
             res.rgb = mix(res.rgb, lens * res.a, known * min(uBoost * 1.4, 1.0) * solid * smoothstep(0.0, 0.8, t));
-            res.rgb *= 1.0 - uBoost * (uMilk.x > 0.0 ? 0.2 : 0.08) * t * t * (1.0 - abs(facing)) * solid;
+            res.rgb *= 1.0 - uBoost * (uMilk.x > 0.0 ? 0.14 : 0.08) * t * t * (1.0 - abs(facing)) * solid;
         }
         float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);
         float line = 1.0 - smoothstep(0.2 * uRim.y, 2.4 * uRim.y, X);
