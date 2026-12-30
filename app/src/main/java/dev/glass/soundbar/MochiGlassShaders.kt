@@ -122,7 +122,8 @@ float lodFor(float r) { return max(0.0, log2(r < 2.0 ? r * 0.5 + 1.0 : r)); }
 float4 levelS(float2 t0, float L, float s) {
     float2 sz = uBackSize * s;
     float2 ct = min(t0, uValid);
-    float2 p = clamp(ct * s, float2(0.5), sz - 0.5);
+    // Smaller levels must not mix in what lies past the last valid pixel.
+    float2 p = clamp(ct * s, float2(0.5), max(min(sz, (uValid + 0.5) * s) - 0.5, float2(0.5)));
     float2 base = L < 0.5
         ? uLane0
         : float2(uLane0.x + uBackSize.x * (1.0 - 2.0 * s) + 2.0 * (L - 1.0), uLane0.y + uBackSize.y + 2.0);

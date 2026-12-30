@@ -18,8 +18,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Draws Control Center surfaces with the mochi glass optics. The shade backdrop is captured around
- * each surface, reduced into smaller and smoother levels, and handed to one shader. RenderNodes with
+ * Draws Control Center surfaces with the mochi glass optics. The shade backdrop is reduced once into
+ * smaller and smoother levels. Each surface hands its part of them to one shader. RenderNodes with
  * an effect keep their own texture, so an unchanged surface costs nothing but the final copy.
  */
 internal object MochiGlassEngine {
@@ -30,6 +30,8 @@ internal object MochiGlassEngine {
     private const val WAIT_MS = 250L
     // The shade backdrop is already blurred, so one texel per dp is enough.
     private const val SCALE = 1f
+    /** The most that any surface asks for, so that no larger tile makes them all be recorded again. */
+    private const val KEPT_LODS = 6
 
     /** Everything about a surface that the caller already resolved. Lengths are pixels. */
     data class Surface(
@@ -54,7 +56,6 @@ internal object MochiGlassEngine {
     }
 
     private class Nodes {
-        val levels = ArrayList<RenderNode>()
         val glass = RenderNode("MochiGlass")
         val direct = RenderNode("MochiDirect")
         var directInput: MochiGlassInput? = null
@@ -65,10 +66,9 @@ internal object MochiGlassEngine {
         val matrix = Matrix()
         var captured = false
         var input: MochiGlassInput? = null
-        var levelKey: List<Float>? = null
+        var levelKey: List<Int>? = null
 
         fun discard() {
-            levels.forEach { it.discardDisplayList() }
             glass.discardDisplayList()
             direct.discardDisplayList()
             directInput = null
@@ -289,72 +289,116 @@ internal object MochiGlassEngine {
     }
 
     private fun capture(state: Nodes, g: MochiGlassInput, left: Float, top: Float, toTexel: Float, backdrop: RenderNode) {
-        val key = listOf(g.backWidth.toFloat(), g.backHeight.toFloat(), g.validWidth, g.validHeight, g.maxLod.toFloat())
-        // Anything discarded has to be recorded again, not only what changed size.
-        val resized = state.levelKey != key || state.levels.size != g.maxLod + 1 ||
-            !state.levels.all { it.hasDisplayList() } || !state.glass.hasDisplayList()
         scrimMatrix.postTranslate(-left, -top)
         scrimMatrix.postScale(toTexel, toTexel)
-        // Changes inside the backdrop node reach these nodes by themselves. Only its placement needs a new recording.
-        if (!resized && state.captured && state.matrix == scrimMatrix) return
-        while (state.levels.size <= g.maxLod) {
-            state.levels.add(RenderNode("MochiLevel${state.levels.size}").apply { setUseCompositingLayer(true, null) })
-        }
-        while (state.levels.size > g.maxLod + 1) state.levels.removeAt(state.levels.lastIndex).discardDisplayList()
-
-        val base = state.levels[0]
-        base.setPosition(0, 0, g.backWidth, g.backHeight)
-        val first = base.beginRecording(g.backWidth, g.backHeight)
+        val shared = shared.getOrPut(backdrop) { SharedLevels() }
+        val rebuilt = shared.prepare(backdrop, toTexel, g.maxLod)
+        val key = listOf(g.backWidth, g.backHeight, g.maxLod, shared.generation)
+        // Changes inside the backdrop reach this node by themselves. Only its placement needs a new recording.
+        if (!rebuilt && state.captured && state.levelKey == key && state.matrix == scrimMatrix && state.glass.hasDisplayList()) return
+        val width = max(ceil(g.width * g.density).toInt(), MochiGlassOptics.atlasWidth(g.backWidth, g.maxLod))
+        val height = max(ceil(g.height * g.density).toInt(), MochiGlassOptics.atlasHeight(g.backHeight))
+        val canvas = state.glass.beginRecording(width, height)
         try {
-            first.concat(scrimMatrix)
-            first.drawRenderNode(backdrop)
+            canvas.save()
+            canvas.clipRect(0, 0, g.backWidth, g.backHeight)
+            canvas.concat(scrimMatrix)
+            canvas.drawRenderNode(backdrop)
+            canvas.restore()
+            var x = 0f
+            for (i in 1..g.maxLod) {
+                val size = (1 shl i).toFloat()
+                canvas.save()
+                canvas.translate(x, g.backHeight + 2f)
+                canvas.clipRect(0, 0, g.backWidth shr i, g.backHeight shr i)
+                // From a shared level to the backdrop, to this surface, and down to the surface's own level.
+                levelMatrix.setScale(size / toTexel, size / toTexel)
+                levelMatrix.postConcat(scrimMatrix)
+                levelMatrix.postScale(1f / size, 1f / size)
+                canvas.concat(levelMatrix)
+                canvas.drawRenderNode(shared.levels[i])
+                canvas.restore()
+                x += (g.backWidth shr i) + 2f
+            }
         } finally {
-            base.endRecording()
-        }
-        if (resized) {
-            for (i in 1..g.maxLod) recordLevel(state, g, i)
-            recordAtlas(state, g)
+            state.glass.endRecording()
         }
         state.matrix.set(scrimMatrix)
         state.captured = true
         state.levelKey = key
     }
 
-    private fun recordLevel(state: Nodes, g: MochiGlassInput, i: Int) {
-        val width = g.backWidth shr i
-        val height = g.backHeight shr i
-        val node = state.levels[i]
-        node.setPosition(0, 0, width, height)
-        val canvas = node.beginRecording(width, height)
-        try {
-            canvas.scale(0.5f, 0.5f)
-            canvas.drawRenderNode(state.levels[i - 1])
-        } finally {
-            node.endRecording()
-        }
-        // Pixels past the captured area are empty. The first level replaces them with the last valid ones.
-        val validX = if (i == 1) floor(g.validWidth * 0.5f) else width.toFloat()
-        val validY = if (i == 1) floor(g.validHeight * 0.5f) else height.toFloat()
-        downShader.setFloatUniform("uValid", max(0.5f, min(validX, width.toFloat()) - 0.5f), max(0.5f, min(validY, height.toFloat()) - 0.5f))
-        node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(downShader, "content"))
-    }
+    private val levelMatrix = Matrix()
+    private val shared = WeakHashMap<RenderNode, SharedLevels>()
 
-    private fun recordAtlas(state: Nodes, g: MochiGlassInput) {
-        val width = max(ceil(g.width * g.density).toInt(), MochiGlassOptics.atlasWidth(g.backWidth, g.maxLod))
-        val height = max(ceil(g.height * g.density).toInt(), MochiGlassOptics.atlasHeight(g.backHeight))
-        val canvas = state.glass.beginRecording(width, height)
-        try {
-            canvas.drawRenderNode(state.levels[0])
-            var x = 0f
-            for (i in 1..g.maxLod) {
-                canvas.save()
-                canvas.translate(x, g.backHeight + 2f)
-                canvas.drawRenderNode(state.levels[i])
-                canvas.restore()
-                x += (g.backWidth shr i) + 2f
+    /**
+     * The whole backdrop at one texel per dp, and its smaller and smoother levels. Every surface takes its part
+     * from here. Building these for each tile meant well over a hundred render passes in every frame that moves.
+     */
+    private class SharedLevels {
+        /** Index 0 is the full size. These keep their picture, so drawing one many times costs only the copy. */
+        val levels = ArrayList<RenderNode>()
+        private val filters = ArrayList<RenderNode>()
+        private var width = 0
+        private var height = 0
+        private var scale = 0f
+        var generation = 0
+            private set
+
+        /** Returns whether the levels were recorded again. */
+        fun prepare(backdrop: RenderNode, toTexel: Float, maxLod: Int): Boolean {
+            val same = width == backdrop.width && height == backdrop.height && scale == toTexel
+            if (same && levels.size > maxLod && levels.all { it.hasDisplayList() } && filters.all { it.hasDisplayList() }) return false
+            discard()
+            width = backdrop.width
+            height = backdrop.height
+            scale = toTexel
+            generation++
+            val count = max(maxLod, KEPT_LODS)
+            val align = 1 shl count
+            val fullWidth = width * toTexel
+            val fullHeight = height * toTexel
+            val w = (ceil(fullWidth).toInt() + align - 1) / align * align
+            val h = (ceil(fullHeight).toInt() + align - 1) / align * align
+            while (levels.size <= count) {
+                levels.add(RenderNode("MochiLevel${levels.size}").apply { setUseCompositingLayer(true, null) })
+                filters.add(RenderNode("MochiFilter${filters.size}").apply { setUseCompositingLayer(true, null) })
             }
-        } finally {
-            state.glass.endRecording()
+            record(levels[0], w, h) {
+                it.scale(toTexel, toTexel)
+                it.drawRenderNode(backdrop)
+            }
+            // The first filter is never drawn. It only keeps the two lists alike.
+            record(filters[0], 1, 1) {}
+            for (i in 1..count) {
+                record(filters[i], w shr i, h shr i) {
+                    it.scale(0.5f, 0.5f)
+                    it.drawRenderNode(levels[i - 1])
+                }
+                // Pixels past the backdrop are empty. The first level replaces them with the last valid ones.
+                val validX = if (i == 1) floor(fullWidth * 0.5f) else (w shr i).toFloat()
+                val validY = if (i == 1) floor(fullHeight * 0.5f) else (h shr i).toFloat()
+                downShader.setFloatUniform("uValid", max(0.5f, validX - 0.5f), max(0.5f, validY - 0.5f))
+                filters[i].setRenderEffect(RenderEffect.createRuntimeShaderEffect(downShader, "content"))
+                // An effect may run again for every clip it is drawn with. A plain layer around it never does.
+                record(levels[i], w shr i, h shr i) { it.drawRenderNode(filters[i]) }
+            }
+            return true
+        }
+
+        fun discard() {
+            levels.forEach { it.discardDisplayList() }
+            filters.forEach { it.discardDisplayList() }
+        }
+
+        private inline fun record(node: RenderNode, w: Int, h: Int, draw: (Canvas) -> Unit) {
+            node.setPosition(0, 0, w, h)
+            val canvas = node.beginRecording(w, h)
+            try {
+                draw(canvas)
+            } finally {
+                node.endRecording()
+            }
         }
     }
 
@@ -387,5 +431,8 @@ internal object MochiGlassEngine {
         nodes.remove(drawable)?.discard()
     }
 
-    fun discardDisplayLists() = nodes.values.forEach { it.discard() }
+    fun discardDisplayLists() {
+        nodes.values.forEach { it.discard() }
+        shared.values.forEach { it.discard() }
+    }
 }

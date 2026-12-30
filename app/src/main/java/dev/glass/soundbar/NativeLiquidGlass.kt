@@ -640,7 +640,8 @@ internal object NativeLiquidGlass {
                 NativeLauncherGlass.overlayArgb(drawable, host).takeIf { it ushr 24 != 0 } ?: directTint(host, drawable)
             LiquidGlassScope.RECENTS ->
                 NativeLauncherGlass.overlayArgb(drawable).takeIf { it ushr 24 != 0 } ?: directTint(host, drawable)
-            else -> targetConfig?.let { sampleNativeOverlayArgb(it) }?.takeIf { it ushr 24 != 0 }
+            else -> if (NativeSystemUiGlass.isGridSliderFill(host, drawable)) GRID_SLIDER_FILL
+                else targetConfig?.let { sampleNativeOverlayArgb(it) }?.takeIf { it ushr 24 != 0 }
                 ?: directTint(host, drawable)
         }
         val rimColorArgb = if (
@@ -1398,6 +1399,9 @@ internal object NativeLiquidGlass {
         fallback[3] = alpha
         return fallback
     }
+
+    /** The colour of a switched-on tile, which [systemUiGlassTint] turns into solid white. */
+    private const val GRID_SLIDER_FILL = 0xFFE6E6E6.toInt()
 
     internal fun systemUiGlassTint(
         sampledTintArgb: Int,

@@ -1450,6 +1450,21 @@ internal object NativeSystemUiGlass {
         return drawCapturedNode(canvas, host, bounds, scrimBehindViewRef?.get(), scrimBackdropNode, scrimBackdropReady, scrimBlurAmount)
     }
 
+    private val gridSliderFills = WeakHashMap<Drawable, Boolean>()
+
+    /**
+     * The tile grid module draws the filled part of a horizontal slider as a second surface on the same view.
+     * Its config does not carry the white of a stock slider, so the fill would become clear glass.
+     */
+    fun isGridSliderFill(host: View, drawable: Drawable): Boolean {
+        if (!host.javaClass.name.startsWith("immo.controlcentre.")) return false
+        return gridSliderFills.getOrPut(drawable) {
+            val fill = Reflect.fieldOrNull(host, "fill") as? Drawable ?: return false
+            fill === drawable || generateSequence(drawable.callback) { (it as? Drawable)?.callback }.take(5).any { it === fill } ||
+                Reflect.declaredFieldValues(fill).any { it.second === drawable }
+        }
+    }
+
     fun isFloatingNotification(drawable: Drawable): Boolean = notificationMap[drawable]?.isHeadsUp == true
 
     fun isShadeBackdropShown(): Boolean = scrimBackdropReady && scrimBlurAmount > 0.001f
