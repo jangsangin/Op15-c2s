@@ -124,6 +124,7 @@ internal object MochiGlassEngine {
             s, left = 0f, top = 0f, backWidth = bounds.width(), backHeight = bounds.height(),
             validWidth = s.width, validHeight = s.height,
             maxLod = MochiGlassOptics.maxLod(min(s.width, s.height) / s.density, s.thickness, s.density), scale = s.density,
+            seesOutside = false,
         )
         if (state.directInput != input) {
             for ((name, values) in MochiGlassOptics.uniforms(input)) directShader.setFloatUniform(name, values)
@@ -135,7 +136,7 @@ internal object MochiGlassEngine {
 
     private fun input(
         s: Surface, left: Float, top: Float, backWidth: Int, backHeight: Int,
-        validWidth: Float, validHeight: Float, maxLod: Int, scale: Float,
+        validWidth: Float, validHeight: Float, maxLod: Int, scale: Float, seesOutside: Boolean = true,
     ): MochiGlassInput {
         val density = s.density
         val glowScale = 0.85f * if (s.dark) 0.22f else 0.30f
@@ -147,7 +148,7 @@ internal object MochiGlassEngine {
             maxLod = maxLod, scale = scale,
             pressX = s.glow.x / density, pressY = s.glow.y / density,
             press = (s.glow.strength / glowScale).coerceIn(0f, 1f),
-            look = s.look,
+            look = s.look, seesOutside = seesOutside,
         )
     }
 

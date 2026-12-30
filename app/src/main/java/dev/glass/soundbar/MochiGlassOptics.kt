@@ -104,6 +104,8 @@ internal data class MochiGlassInput(
     val pressY: Float = 0f,
     val press: Float = 0f,
     val look: MochiLook = MochiLook(),
+    /** False when only the backdrop inside the surface is known, so the lens has to look inwards. */
+    val seesOutside: Boolean = true,
 )
 
 /** Material numbers and uniform values. Pure Kotlin, so unit tests can check them. */
@@ -160,7 +162,8 @@ internal object MochiGlassOptics {
             val lift = if (dark && it % 4 == 3) 0.045f * deep else 0f
             val base = regular[it] + (clear[it] - regular[it]) * clearing - lift
             val material = base + (thick[it] - base) * t
-            val plain = if (it / 4 == it % 4) 1f else 0f
+            // Clear glass is still a little brighter than what lies behind it.
+            val plain = when { it % 4 == 3 -> if (dark) 0.04f else 0.07f; it / 4 == it % 4 -> 1.06f; else -> 0f }
             material * veil + plain * clarity
         }
         grade(face, look)
@@ -208,14 +211,14 @@ internal object MochiGlassOptics {
         put("uUnderTint", 0f, 0f, 0f, 0f)
 
         put("uInnerAmt", -min(h / 2f, 60f) * g.amount * look.refraction.coerceAtMost(1f))
-        put("uInnerInvH", 1f / (min(20f, h / 4f) * (1f + 0.8f * boost)))
-        put("uOuterAmt", max(h / 4f, 16f) * g.amount)
+        put("uInnerInvH", 1f / min(20f, h / 4f))
+        put("uOuterAmt", if (g.seesOutside) max(h / 4f, 16f) * g.amount else 0f)
         put("uOuterInvH", 1f / max(h / 5f, 16f))
         put("uRefrOpacity", 0.6f)
         put("uBlurRadius", (look.blur ?: (blurRadius(t, boost) * veil + 0.5f * clarity)) * g.scale)
         put("uBlurAlpha", a0, a0 / 2f, a0 / 2f - 0.5f, -0.5f)
         put("uBlurDist", -h / 2f, -1f, 0f, 0f)
-        put("uBleedAmt", 0.35f * h)
+        put("uBleedAmt", if (g.seesOutside) 0.35f * h else -0.35f * h)
         put("uBleedInvH", 1f / (0.35f * h))
         out["uBleedLod"] = level(lod(0.28f * h * g.scale))
         put("uBleedOpacity", if (!full) 0f else veil * if (dark) a0 else 0.625f * a0)
@@ -264,12 +267,12 @@ internal object MochiGlassOptics {
         put("uBoost", boost * g.amount)
         put(
             "uBand",
-            ((h * (0.10f + 0.28f * deep)).coerceIn(4f, 10f + 24f * deep) * look.bevel).coerceIn(1.5f, max(h * 0.5f, 1.5f)),
-            (reach(h) - 2f) * (0.4f + 0.6f * boost) * look.refraction,
-            if (dark) 1.1f + 0.45f * deep else 1.05f,
-            veil * if (dark) 0.03f else 0.08f,
+            (min(h * 0.17f, 6f + 6f * boost) * look.bevel).coerceIn(1.5f, max(h * 0.5f, 1.5f)),
+            (if (g.seesOutside) reach(h) - 2f else -0.45f * h) * (0.25f + 0.75f * deep) * look.refraction,
+            if (dark) 1.06f + 0.08f * deep else 1.03f,
+            if (dark) 0.02f else 0.03f,
         )
-        put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.28f * deep + 0.35f * look.dispersion)
+        put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.16f * deep + 0.3f * look.dispersion)
         return out
     }
 

@@ -279,7 +279,7 @@ uniform float4 uPrEl;
 uniform float4 uPrElR;
 uniform float uFade;
 uniform float uBoost;
-// Edge band: width and bend in dp, then gain and lift of what shows through it.
+// Edge band: width and bend in dp, then gain and lift at its outer end.
 uniform float4 uBand;
 // Edge light: brightness and width factors, then how far red and blue split.
 uniform float3 uRim;
@@ -509,25 +509,30 @@ half4 main(float2 coord) {
     // outside, splits it slightly into colours, and catches light on two opposite sides only.
     if (uBoost > 0.0 && cov > 0.0) {
         float X = max(-d, 0.0);
-        float solid = 1.0 - 0.7 * tA;
-        float facing = dot(n, float2(-0.5547, -0.8321));
+        // Filled controls, such as switched-on tiles, stay clean. Only the light touches them.
+        float solid = 1.0 - tA;
+        // Rounding can push this past 1, and pow() of a negative number draws black lines.
+        float facing = clamp(dot(n, float2(-0.5547, -0.8321)), -1.0, 1.0);
         float t = clamp(1.0 - X / uBand.x, 0.0, 1.0);
-        if (t > 0.0) {
+        if (t > 0.0 && solid > 0.01) {
             float curve = 1.0 - sqrt(max(1.0 - t * t, 0.0));
-            float2 bend = n * (uBand.y * (0.25 * t + 0.75 * curve) * uBackScale);
-            float3 lens = toStraight(sampleB(uv + bend, 1.0));
-            lens.r = toStraight(sampleB(uv + bend * (1.0 + uRim.z), 1.0)).r;
-            lens.b = toStraight(sampleB(uv + bend * (1.0 - uRim.z), 1.0)).b;
-            lens = lens * uBand.z + uBand.w;
-            res.rgb = mix(res.rgb, lens * res.a, uBoost * solid * 0.85 * smoothstep(0.0, 0.75, t));
-            float side = pow(1.0 - abs(facing), 1.5);
-            res.rgb *= 1.0 - uBoost * 0.45 * t * t * side;
+            float2 bend = n * (uBand.y * (0.2 * t + 0.8 * curve) * uBackScale);
+            float4 mid = sampleB(uv + bend, 0.5);
+            float4 far = sampleB(uv + bend * (1.0 + uRim.z), 0.5);
+            float4 near = sampleB(uv + bend * (1.0 - uRim.z), 0.5);
+            float3 lens = float3(toStraight(far).r, toStraight(mid).g, toStraight(near).b);
+            // Same colours as the flat middle, so the band has no visible inner frame.
+            lens = faceMatrix(lens) * (1.0 + (uBand.z - 1.0) * t) + uBand.w * t;
+            // Where the backdrop ends there is nothing to bend in.
+            float known = smoothstep(0.1, 0.6, min(mid.a, min(far.a, near.a)));
+            res.rgb = mix(res.rgb, lens * res.a, known * min(uBoost * 1.4, 1.0) * solid * smoothstep(0.0, 0.35, t));
+            res.rgb *= 1.0 - uBoost * 0.08 * t * t * (1.0 - abs(facing)) * solid;
         }
         float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);
         float line = 1.0 - smoothstep(0.2 * uRim.y, 2.4 * uRim.y, X);
-        float bloom = exp(-X / (4.0 * uRim.y));
+        float bloom = exp(-X / (2.6 * uRim.y));
         float sheen = 0.07 * (1.0 - smoothstep(-0.9, 0.2, (P.y - uEl[0].y) / max(uEl[0].w, 1e-4)));
-        float a = uBoost * (0.25 + 1.15 * uBoost) * (uRim.x * (line * (0.04 + 0.62 * power) + 0.4 * bloom * power) + sheen * solid);
+        float a = uBoost * (0.25 + 1.15 * uBoost) * (uRim.x * (line * (0.04 + 0.62 * power) + 0.22 * bloom * power) + sheen * solid);
         a = clamp(a, 0.0, 0.95) * cov;
         // Light on glass carries some of the colour behind it. Pure white reads as a drawn outline.
         float3 light = mix(float3(1.0), clamp(res.rgb * 1.5 + 0.4, 0.0, 1.0), 0.5);

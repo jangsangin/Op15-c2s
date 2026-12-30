@@ -60,9 +60,18 @@ class MochiGlassOpticsTest {
         assertEquals(1f, MochiLook.of(custom, MochiLook.veilLevel(custom, 2f, 0.2f)).clarity, 0f)
         for (dark in listOf(true, false)) {
             val clear = MochiGlassOptics.uniforms(input(170f, 80f, 28f, dark).copy(look = MochiLook(clarity = 1f)))
-            assertEquals(listOf(1f, 0f, 0f, 0f), clear.getValue("uFace0").toList())
+            val face = clear.getValue("uFace0")
+            assertEquals(listOf(1.06f, 0f, 0f), face.take(3))
+            assertTrue(face[3] < 0.1f)
             assertEquals(0f, clear.getValue("uLumaComp")[0], 0f)
         }
+    }
+
+    @Test fun lensLooksInwardsWithoutAnOutsideBackdrop() {
+        val own = MochiGlassOptics.uniforms(input(62f, 62f, 31f).copy(seesOutside = false))
+        assertTrue(own.getValue("uBand")[1] < 0f)
+        assertEquals(0f, own.getValue("uOuterAmt")[0], 0f)
+        assertTrue(MochiGlassOptics.uniforms(input(62f, 62f, 31f)).getValue("uBand")[1] > 0f)
     }
 
     @Test fun untouchedParametersKeepTheEngineDefaults() {
