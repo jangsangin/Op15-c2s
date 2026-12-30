@@ -510,7 +510,7 @@ half4 main(float2 coord) {
     if (uBoost > 0.0 && cov > 0.0) {
         float X = max(-d, 0.0);
         // Filled controls, such as switched-on tiles, stay clean. Only the light touches them.
-        float solid = 1.0 - tA;
+        float solid = 1.0 - smoothstep(0.5, 0.9, tA);
         // Rounding can push this past 1, and pow() of a negative number draws black lines.
         float facing = clamp(dot(n, float2(-0.5547, -0.8321)), -1.0, 1.0);
         float t = clamp(1.0 - X / uBand.x, 0.0, 1.0);
