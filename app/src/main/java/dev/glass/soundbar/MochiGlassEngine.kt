@@ -24,6 +24,8 @@ internal object MochiGlassEngine {
     private const val TAG = "GlassSoundbar"
     /** How long the last shared picture may stand in while the shade fades out or changes pages. */
     private const val HOLD_MS = 400L
+    /** How long a tile may wait for the shade's first blurred frame. It normally takes about 50 ms. */
+    private const val WAIT_MS = 250L
     // The shade backdrop is already blurred, so one texel per dp is enough.
     private const val SCALE = 1f
 
@@ -51,6 +53,8 @@ internal object MochiGlassEngine {
         val direct = RenderNode("MochiDirect")
         var directInput: MochiGlassInput? = null
         var lastShared = 0L
+        var missingSince = 0L
+        var lastMissing = 0L
         val matrix = Matrix()
         var captured = false
         var input: MochiGlassInput? = null
@@ -104,8 +108,13 @@ internal object MochiGlassEngine {
             // The tile's own blur amount sinks to zero and then reads as full, which would flash at the end.
             // The shared picture already fades with the shade, so the optics stay constant here.
             val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface.with(amount = 1f), backdrop) ||
-                backdrop == null && scope.usesCapturedScrim && drawHeld(state, canvas, bounds)
+                backdrop == null && scope.usesCapturedScrim && drawHeld(state, canvas, bounds, host)
             if (backdrop != null && drawn) state.lastShared = SystemClock.uptimeMillis()
+            if (!drawn && scope == LiquidGlassScope.CONTROL_CENTER && waitsForShade(state)) {
+                // Keep drawing, so that a shade without a backdrop still gets its tiles.
+                host.postInvalidateDelayed(32L)
+                return@runCatching true
+            }
             if (!drawn) drawDirect(state, canvas, bounds, surface, drawOwnBlur)
             val report = "$scope ${if (drawn) "shared backdrop" else "own blur"}"
             if (reported.add(report)) ModuleDebugLog.i(TAG, "Mochi glass drawing: $report ${bounds.width()}x${bounds.height()}")
@@ -114,12 +123,25 @@ internal object MochiGlassEngine {
     }
 
     /**
+     * When the shade opens, its first frames have no backdrop yet. The tile's own blur would appear there at
+     * full strength and then jump to the shared one, which is still almost transparent.
+     */
+    private fun waitsForShade(state: Nodes): Boolean {
+        val now = SystemClock.uptimeMillis()
+        if (now - state.lastMissing > 150L) state.missingSince = now
+        state.lastMissing = now
+        return now - state.missingSince < WAIT_MS
+    }
+
+    /**
      * The shade drops its backdrop slightly before the tiles are gone. Changing to the tile's own blur for
      * those last frames is a visible flicker, so the previous picture is drawn once more.
      */
-    private fun drawHeld(state: Nodes, canvas: Canvas, bounds: Rect): Boolean {
+    private fun drawHeld(state: Nodes, canvas: Canvas, bounds: Rect, host: android.view.View): Boolean {
         if (!state.captured || !state.glass.hasDisplayList()) return false
         if (SystemClock.uptimeMillis() - state.lastShared > HOLD_MS) return false
+        // Nothing else may ask for another frame once the shade stands still.
+        host.postInvalidateDelayed(HOLD_MS)
         val node = state.glass
         node.setPosition(bounds.left, bounds.top, bounds.left + node.width, bounds.top + node.height)
         canvas.save()
