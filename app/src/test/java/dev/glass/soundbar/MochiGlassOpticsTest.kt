@@ -113,8 +113,7 @@ class MochiGlassOpticsTest {
         assertTrue(u.getValue("uBand")[0] <= 7f)
         assertEquals(500f, u.getValue("uFinishW")[0], 0f)
         assertEquals(0.24f, MochiGlassOptics.clockTint(0xFFFFFFFF.toInt(), 0f)[3], 1e-6f)
-        assertEquals(0f, MochiGlassOptics.clockInk(0xFFFFFFFF.toInt())[3], 0f)
-        assertTrue(MochiGlassOptics.clockInk(0xFFFF0000.toInt())[3] > 0.8f)
+        assertTrue(MochiGlassOptics.clockTint(0xFFE03030.toInt(), 0f)[3] > 0.3f)
     }
 
     @Test fun tiltLightRestsAtTheUsualPlaceAndStaysInRange() {

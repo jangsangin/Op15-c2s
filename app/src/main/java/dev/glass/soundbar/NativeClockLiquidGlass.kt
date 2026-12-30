@@ -239,7 +239,6 @@ internal object NativeClockLiquidGlass {
         for ((name, values) in uniforms) shader.setFloatUniform(name, values)
         shader.setInputShader("uMask", mask)
         shader.setInputShader("uEdge", edge)
-        shader.setFloatUniform("uInk", MochiGlassOptics.clockInk(view.currentTextColor))
         shader.setFloatUniform("uMaskScale", density)
         shader.setFloatUniform("uMaxInset", state.maxBevelPx / density)
         node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
