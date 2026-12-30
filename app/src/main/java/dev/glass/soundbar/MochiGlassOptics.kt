@@ -356,15 +356,22 @@ internal object MochiGlassOptics {
         return out
     }
 
-    /** A clock of perfectly clear glass cannot be read, so some of its colour always stays. */
-    fun clockTint(textColor: Int, opacityScale: Float): List<Float> {
-        val r = (textColor shr 16 and 0xFF) / 255f
-        val g = (textColor shr 8 and 0xFF) / 255f
-        val b = (textColor and 0xFF) / 255f
-        val scale = opacityScale.coerceIn(0f, 1f)
-        val colored = max(r, max(g, b)) - min(r, min(g, b)) > 0.22f
-        return if (colored) listOf(r, g, b, 0.4f + 0.08f * scale) else listOf(1f, 1f, 1f, 0.24f + 0.2f * scale)
+    private fun isColored(argb: Int): Boolean {
+        val r = argb shr 16 and 0xFF
+        val g = argb shr 8 and 0xFF
+        val b = argb and 0xFF
+        return max(r, max(g, b)) - min(r, min(g, b)) > 56
     }
+
+    /** A clock of perfectly clear glass cannot be read, so white digits always keep some white. */
+    fun clockTint(textColor: Int, opacityScale: Float): List<Float> =
+        listOf(1f, 1f, 1f, if (isColored(textColor)) 0f else 0.24f + 0.2f * opacityScale.coerceIn(0f, 1f))
+
+    /** The colour of digits such as the red 1 of the hour, which reaches the edge as well. No effect on white ones. */
+    fun clockInk(textColor: Int): FloatArray = floatArrayOf(
+        (textColor shr 16 and 0xFF) / 255f, (textColor shr 8 and 0xFF) / 255f, (textColor and 0xFF) / 255f,
+        if (isColored(textColor)) 0.9f else 0f,
+    )
 
     /** Applies saturation, brightness and contrast to a colour matrix of three rows. */
     private fun grade(m: FloatArray, look: MochiLook) {

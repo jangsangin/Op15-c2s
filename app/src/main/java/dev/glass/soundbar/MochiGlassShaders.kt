@@ -685,14 +685,18 @@ internal val MochiGlassClockShader: String by lazy {
         )
         .once(
             "uniform float uCount;",
-            "uniform shader uMask;\nuniform shader uEdge;\nuniform float uMaskScale;\nuniform float uMaxInset;\nuniform float uCount;",
+            "uniform shader uMask;\nuniform shader uEdge;\nuniform float uMaskScale;\nuniform float uMaxInset;\nuniform float4 uInk;\nuniform float uCount;",
         )
         // Drawn as if the shape filled every pixel, then cut out with the smooth digits.
         .once(
             "    float cov = clamp(0.5 - d / fw, 0.0, 1.0);\n",
             "    float digit = float(uMask.eval(coord).a);\n    if (digit <= 0.002) return half4(0.0);\n    float cov = 1.0;\n",
         )
-        .once("    return half4(res * uFade * clamp(roughB(uv, 2.0).a, 0.0, 1.0));", "    return half4(res * uFade * digit * clamp(roughB(uv, 2.0).a, 0.0, 1.0));")
+        .once("    return half4(res * uFade * clamp(roughB(uv, 2.0).a, 0.0, 1.0));", """    // Coloured digits are coloured glass through and through: edge light and backdrop take the colour too.
+    float light = dot(res.rgb, float3(0.2126, 0.7152, 0.0722));
+    float3 inked = uInk.rgb * (0.45 + 0.85 * light) + float3(0.35 * smoothstep(0.75, 1.0, light));
+    res.rgb = mix(res.rgb, clamp(inked, 0.0, 1.0) * res.a, uInk.a);
+    return half4(res * uFade * digit * clamp(roughB(uv, 2.0).a, 0.0, 1.0));""")
 }
 
 private fun String.replaceFunction(header: String, body: String): String {
