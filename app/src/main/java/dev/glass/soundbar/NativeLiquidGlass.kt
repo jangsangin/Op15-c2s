@@ -20,9 +20,9 @@ internal object LockscreenPanelGlass {
 
 internal enum class LiquidGlassScope(val usesCapturedScrim: Boolean = false, val hasLightLabels: Boolean = false) {
     VOLUME,
-    NOTIFICATION(usesCapturedScrim = true),
+    NOTIFICATION(usesCapturedScrim = true, hasLightLabels = true),
     CONTROL_CENTER(usesCapturedScrim = true, hasLightLabels = true),
-    LOCKSCREEN(usesCapturedScrim = true),
+    LOCKSCREEN(usesCapturedScrim = true, hasLightLabels = true),
     RECENTS(hasLightLabels = true),
     LAUNCHER(hasLightLabels = true),
 }
@@ -652,7 +652,8 @@ internal object NativeLiquidGlass {
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             val night = host.resources.configuration.isNightModeActive
             // ColorOS keeps these labels white in light mode as well, so one material serves both modes.
-            val lightLabels = target.scope.hasLightLabels
+            // Pop-up banners are the exception: they choose light or dark text themselves.
+            val lightLabels = target.scope.hasLightLabels && !NativeSystemUiGlass.isFloatingNotification(drawable)
             val glassNight = night || lightLabels
             val volume = target.scope == LiquidGlassScope.VOLUME
             val inShade = target.scope == LiquidGlassScope.CONTROL_CENTER || target.scope == LiquidGlassScope.NOTIFICATION

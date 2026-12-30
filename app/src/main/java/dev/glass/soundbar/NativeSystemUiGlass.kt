@@ -1448,6 +1448,8 @@ internal object NativeSystemUiGlass {
         return drawCapturedNode(canvas, host, bounds, scrimBehindViewRef?.get(), scrimBackdropNode, scrimBackdropReady, scrimBlurAmount)
     }
 
+    fun isFloatingNotification(drawable: Drawable): Boolean = notificationMap[drawable]?.isHeadsUp == true
+
     fun isShadeBackdropShown(): Boolean = scrimBackdropReady && scrimBlurAmount > 0.001f
 
     /**

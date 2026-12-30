@@ -75,6 +75,11 @@ class MochiGlassOpticsTest {
         }
     }
 
+    @Test fun shadePagesAdaptInTheSameWay() {
+        assertEquals(LiquidGlassScope.CONTROL_CENTER.hasLightLabels, LiquidGlassScope.NOTIFICATION.hasLightLabels)
+        assertTrue(LiquidGlassScope.NOTIFICATION.hasLightLabels && LiquidGlassScope.LOCKSCREEN.hasLightLabels)
+    }
+
     @Test fun whiteLabelsStayProtectedInLightMode() {
         fun mode(dark: Boolean, labels: Boolean) =
             MochiGlassOptics.uniforms(input(62f, 62f, 31f, dark).copy(adaptive = true, lightLabels = labels)).getValue("uAdapt")[0]
