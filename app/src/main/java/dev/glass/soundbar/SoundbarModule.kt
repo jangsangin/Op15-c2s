@@ -678,7 +678,7 @@ class SoundbarModule : XposedModule() {
             return
         }
         if (param.packageName != "com.android.systemui") return
-        WallpaperBridge.serveWhenReady()
+        if (LauncherWallpaper.ENABLED) WallpaperBridge.serveWhenReady()
         runCatching { PanelSettings.connectRemote(getRemotePreferences("panel")) }
             .onFailure { ModuleDebugLog.e("GlassSoundbar", "LSPosed preferences unavailable; using persistent snapshot fallback", it) }
         val profile = DeviceProfile.detect(param.classLoader)

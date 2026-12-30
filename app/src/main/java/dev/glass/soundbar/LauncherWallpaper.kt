@@ -202,6 +202,12 @@ internal object WallpaperBridge {
  * strongly blurred image. Live wallpapers have no picture to read; the glass notices that nothing matches.
  */
 internal object LauncherWallpaper {
+    /**
+     * Off. On ColorOS 17 the system hands out pictures that are not the one on the home screen: first its
+     * built-in one, then an unrelated photo that even matched the reported wallpaper colours.
+     */
+    const val ENABLED = false
+
     /** Both shaders are addressed in window pixels. */
     class Frame(val id: Int, val width: Int, val height: Int, val sharp: BitmapShader, val soft: BitmapShader)
 
@@ -218,6 +224,7 @@ internal object LauncherWallpaper {
 
     /** Main thread only. Returns null until the picture has been read. */
     fun frame(context: Context): Frame? {
+        if (!ENABLED) return null
         val app = context.applicationContext ?: context
         val size = context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds ?: return null
         if (size.width() != wantedWidth || size.height() != wantedHeight) {
