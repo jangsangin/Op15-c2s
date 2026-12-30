@@ -73,7 +73,7 @@ jobs:
             chmod 600 "${GITHUB_WORKSPACE}/release-signing.jks" "${GITHUB_WORKSPACE}/signing.properties"
             echo "Release signing configured."
           else
-            echo "SIGNING_KEYSTORE_BASE64 not set; building unsigned release APK and default-signed debug APK."
+            echo "SIGNING_KEYSTORE_BASE64 not set; signing both APKs with the default debug key."
           fi
 
       - name: Run color picker check
@@ -97,6 +97,23 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ steps.apk.outputs.file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Release APK
+        id: release
+        run: |
+          ./gradlew assembleRelease --no-daemon --console=plain
+          VERSION="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)"
+          APK="ColorGlass-${VERSION:-release}-build${{ github.run_number }}-release.apk"
+          mv app/build/outputs/apk/release/app-release.apk "${APK}"
+          echo "file=${APK}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.release.outputs.file }}
           archive: false
           if-no-files-found: error
           retention-days: 14

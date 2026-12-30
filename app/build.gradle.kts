@@ -56,9 +56,8 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("releaseDistribution")
-            }
+            // Without a release key the debug key signs it. An unsigned APK cannot be installed.
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "releaseDistribution" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
