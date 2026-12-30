@@ -225,7 +225,7 @@ internal object MochiGlassOptics {
         put("uOuterAmt", if (g.seesOutside) max(h / 4f, 16f) * g.amount else 0f)
         put("uOuterInvH", 1f / max(h / 5f, 16f))
         put("uRefrOpacity", 0.6f)
-        put("uBlurRadius", (look.blur ?: (blurRadius(t, boost) * veil + 0.5f * clarity)) * g.scale)
+        put("uBlurRadius", (look.blur ?: (blurRadius(t, boost) * veil + 1f * clarity)) * g.scale)
         put("uBlurAlpha", a0, a0 / 2f, a0 / 2f - 0.5f, -0.5f)
         put("uBlurDist", -h / 2f, -1f, 0f, 0f)
         put("uBleedAmt", if (g.seesOutside) 0.35f * h else -0.35f * h)
@@ -284,7 +284,7 @@ internal object MochiGlassOptics {
         )
         put("uLight", g.lightX, g.lightY)
         put("uAdapt", if (!g.adaptive) 0f else if (dark) 1f else 2f)
-        put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.16f * deep + 0.3f * look.dispersion)
+        put("uRim", look.rim, look.rimWidth.coerceAtLeast(0.2f), 0.09f * deep + 0.3f * look.dispersion)
         return out
     }
 

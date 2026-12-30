@@ -576,16 +576,24 @@ internal val MochiGlassDirectShader: String by lazy {
         .replaceFunction(
             "float4 levelS(float2 t0, float L, float s) {",
             """
-    float4 c = float4(content.eval(clamp(t0, float2(0.5), uValid)));
-    if (L < 0.5) return c;
-    float r = exp2(L);
+    // The system hands over a coarse picture. Below this radius its pixels show up as steps.
+    float r = exp2(max(L, 2.6));
     float k = r * 0.7071;
-    float4 sum = c * 2.0;
+    float4 sum = float4(content.eval(clamp(t0, float2(0.5), uValid))) * 2.0;
+    sum += float4(content.eval(clamp(t0 + float2(r, 0.0), float2(0.5), uValid)));
+    sum += float4(content.eval(clamp(t0 - float2(r, 0.0), float2(0.5), uValid)));
+    sum += float4(content.eval(clamp(t0 + float2(0.0, r), float2(0.5), uValid)));
+    sum += float4(content.eval(clamp(t0 - float2(0.0, r), float2(0.5), uValid)));
+    float h = r * 0.45;
+    sum += float4(content.eval(clamp(t0 + float2(h, h * 0.4), float2(0.5), uValid))) * 1.5;
+    sum += float4(content.eval(clamp(t0 + float2(-h * 0.4, h), float2(0.5), uValid))) * 1.5;
+    sum += float4(content.eval(clamp(t0 - float2(h, h * 0.4), float2(0.5), uValid))) * 1.5;
+    sum += float4(content.eval(clamp(t0 - float2(-h * 0.4, h), float2(0.5), uValid))) * 1.5;
     sum += float4(content.eval(clamp(t0 + float2(k, k), float2(0.5), uValid)));
     sum += float4(content.eval(clamp(t0 + float2(-k, k), float2(0.5), uValid)));
     sum += float4(content.eval(clamp(t0 + float2(k, -k), float2(0.5), uValid)));
     sum += float4(content.eval(clamp(t0 + float2(-k, -k), float2(0.5), uValid)));
-    return sum / 6.0;
+    return sum / 16.0;
 """,
         )
         .replaceFunction("float4 sampleB(float2 t0, float lod) {", "\n    return levelS(t0, clamp(lod, 0.0, uMaxLod), 1.0);\n")
