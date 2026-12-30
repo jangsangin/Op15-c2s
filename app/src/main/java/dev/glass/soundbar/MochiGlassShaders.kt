@@ -403,7 +403,7 @@ half4 main(float2 coord) {
                 }
             }
             tA = uTintA * tintClip * tintGrad(dt);
-            // Switched-on tiles are milk glass: dense where the icon sits, clear towards the edge.
+            // Switched-on tiles are milk glass: white up to the edge, with a hint of the backdrop.
             if (uMilk.x > 0.0) tA *= mix(uMilk.y, uMilk.z, smoothstep(0.0, uMilk.w, -d));
         }
     }

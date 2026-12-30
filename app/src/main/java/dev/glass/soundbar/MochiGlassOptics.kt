@@ -163,8 +163,8 @@ internal data class MochiGlassInput(
 /** Material numbers and uniform values. Pure Kotlin, so unit tests can check them. */
 internal object MochiGlassOptics {
     /** How much of the white is left at the edge and in the middle of a switched-on tile. */
-    private const val MILK_EDGE = 0.56f
-    private const val MILK_MIDDLE = 0.87f
+    private const val MILK_EDGE = 0.82f
+    private const val MILK_MIDDLE = 0.88f
     private const val SUPER_K = 1.5286649465560913f
     private const val BACKDROP_FILTER_RADIUS = 12.79688f
     private const val MAX_LOD = 6
