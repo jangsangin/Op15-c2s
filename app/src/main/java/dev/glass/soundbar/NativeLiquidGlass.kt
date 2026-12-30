@@ -48,6 +48,7 @@ internal object NativeLiquidGlass {
         val rimColorArgb: Int = 0,
         val opticalParams: GlassOpticalParams = GlassOpticalParams.DEFAULT,
         val glow: GlassGlow = GlassGlow.NONE,
+        val wallpaper: Int = 0,
     )
 
     private class Renderer(
@@ -780,6 +781,9 @@ internal object NativeLiquidGlass {
         if (w <= 1f || h <= 1f) return null
         val renderer = renderers.getOrPut(drawable) { Renderer() }
         val shader = obtainBackdropShader() ?: return null
+        val wallpaper = if (target.opticalParams.mochiEngine && target.scope == LiquidGlassScope.LAUNCHER) {
+            LauncherWallpaper.frame(host.context)
+        } else null
         val density = host.resources.displayMetrics.density.coerceAtLeast(1f)
         val state = ShaderState(
             style = target.style,
@@ -800,22 +804,25 @@ internal object NativeLiquidGlass {
             sampledTintArgb = NativeLauncherGlass.overlayArgb(drawable, host).takeIf { it ushr 24 != 0 }
                 ?: directTint(host, drawable),
             opticalParams = target.opticalParams,
+            wallpaper = wallpaper?.id ?: 0,
         )
         renderer.backdropEffect?.let { current ->
             if (renderer.lastState == state) return current
         }
         if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
-                // Folders and category boxes hold only icons. The clear button has a label and keeps its glass.
                 .let {
-                    val folder = target.scope == LiquidGlassScope.LAUNCHER
-                    val hollow = folder && target.opticalParams.mochiClearFolders
-                    // The app drawer dims the wallpaper after this backdrop was taken. Match what lies around the glass.
-                    val inDrawer = folder && host.javaClass.simpleName == "OplusCategoryIconContainer"
+                    if (target.scope != LiquidGlassScope.LAUNCHER) return@let it
+                    // The app drawer dims and blurs the wallpaper around its folders. Match what lies around the glass.
+                    val inDrawer = host.javaClass.simpleName == "OplusCategoryIconContainer"
+                    var look = if (inDrawer) it.look.dimmedLikeDrawer(state.night) else it.look
+                    if (wallpaper != null && look.blur == null && look.clarity > 0.95f) {
+                        look = look.copy(blur = if (inDrawer) 2.5f else 0.3f)
+                    }
                     // Icons need no protection from a bright backdrop, and a darker folder would stand out.
-                    it.copy(hollow = hollow, adaptive = it.adaptive && !folder, look = if (inDrawer) it.look.dimmedLikeDrawer(state.night) else it.look)
+                    it.copy(adaptive = false, look = look)
                 }
-                .let(MochiGlassEngine::backdropEffect)?.let { effect ->
+                .let { MochiGlassEngine.backdropEffect(it, wallpaper) }?.let { effect ->
                 renderer.lastState = state
                 renderer.backdropEffect = effect
                 return effect

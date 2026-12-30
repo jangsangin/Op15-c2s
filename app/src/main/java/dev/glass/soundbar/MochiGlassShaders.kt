@@ -290,7 +290,6 @@ uniform float3 uRim;
 uniform float2 uLight;
 // 0 is off, 1 protects light labels, 2 protects dark ones.
 uniform float uAdapt;
-uniform float uHollow;
 // How strongly the whole body magnifies, fading to nothing at the edge.
 uniform float uBody;
 // Darkness of a tinted-window film, 0 to 1.
@@ -337,25 +336,7 @@ half4 main(float2 coord) {
     float2 n = shapeAt(P, d, 1.5 + 2.0 / max(uDensity, 0.25));
     float fw = max((abs(n.x) + abs(n.y)) / uDensity, 1e-4);
     float cov = clamp(0.5 - d / fw, 0.0, 1.0);
-    // Most of an open folder is empty. Leaving here is what keeps scrolling smooth.
-    if (uHollow > 0.5 && -d >= uBand.x) return half4(0.0);
     float2 uv = (P - uBackOrigin) * uBackScale;
-    // An open middle shows the real screen. Any picture drawn beside it leaves a seam, so only light goes on
-    // top, and it fades to nothing before the band ends.
-    if (uHollow > 0.5) {
-        if (cov <= 0.0) return half4(0.0);
-        float X = max(-d, 0.0);
-        float facing = clamp(dot(n, uLight), -1.0, 1.0);
-        float power = pow(abs(facing), 3.0) * (facing > 0.0 ? 1.0 : 0.8);
-        float line = exp(-X * X / (1.1 * uRim.y * uRim.y));
-        float bloom = exp(-X / (2.6 * uRim.y));
-        float fade = 1.0 - smoothstep(0.0, uBand.x, X);
-        float a = (0.25 + 0.75 * uBoost) * uRim.x * (line * (0.14 + 0.5 * power) + bloom * (0.05 + 0.2 * power));
-        a = clamp(a, 0.0, 0.9) * fade * cov;
-        float3 behind = clamp(faceMatrix(toStraight(roughB(uv, 2.0))), 0.0, 1.0);
-        float3 light = mix(float3(1.0), clamp(behind * 1.5 + 0.4, 0.0, 1.0), 0.5);
-        return half4(float4(light * a, a) * uFade);
-    }
     if (uBody > 0.0) {
         float2 fromMid = P - uEl[0].xy;
         float2 q = fromMid / max(uEl[0].zw, float2(1e-3));
@@ -674,6 +655,80 @@ float3 toStraight(float4 v) {""",
         uMatrixParams.x == 1.0 && uMatrixParams.y == 1.0 && uMatrixParams.z == 0.0 && uMatrixParams.w == 0.0) {
         return half4(half(0.12 * cov));
     }
+""",
+        )
+}
+
+/**
+ * ColorGlass addition: launcher glass that looks through to the sharp wallpaper. The ROM only hands over a
+ * strongly blurred image, black outside the node. That image still says where the wallpaper has to lie: the
+ * shader compares both at five points, and keeps to the ROM image when they do not match.
+ */
+internal val MochiGlassWallpaperShader: String by lazy {
+    fun String.once(old: String, new: String): String {
+        val at = indexOf(old)
+        check(at >= 0 && indexOf(old, at + 1) < 0) { "Glass shader changed: $old" }
+        return substring(0, at) + new + substring(at + old.length)
+    }
+    // W carries the colour gain, and in its last place the scale of the wallpaper position. 0 means no wallpaper.
+    var source = MochiGlassBackdropShader
+    for (name in listOf("backdropAt", "levelS", "level", "sampleB", "roughB", "samplePrecomp", "page")) {
+        source = source
+            .replace(Regex("(half4|float4|float3) $name\\(float2 "), "$1 $name(float4 W, float2 ")
+            .replace(Regex("(?<![A-Za-z0-9_])$name\\((?!float4 W)"), "$name(W, ")
+    }
+    source
+        .replace(", float2(0.5), uValid)", ", float2(-100000.0), float2(100000.0))")
+        .once("uniform float4 uMatrixParams;", "uniform float4 uMatrixParams;\nuniform shader uWall;\nuniform shader uWallSmall;")
+        .once(
+            "    float2 local = p + uBackOrigin * uBackScale;\n",
+            """    if (W.a > 0.0) {
+        float2 at = (p + uBackOrigin * uBackScale - uMatrixParams.zw) * W.a;
+        return half4(half3(float3(uWall.eval(at).rgb) * W.rgb), 1.0);
+    }
+    float2 local = clamp(p, float2(0.5), uValid) + uBackOrigin * uBackScale;
+""",
+        )
+        .once(
+            "    float r = exp2(max(L, 2.6));\n",
+            """    if (W.a > 0.0 && L > 4.0) {
+        float2 at = (t0 + uBackOrigin * uBackScale - uMatrixParams.zw) * W.a;
+        return float4(float3(uWallSmall.eval(at).rgb) * W.rgb, 1.0);
+    }
+    float r = exp2(max(L, W.a > 0.0 ? 0.0 : 2.6));
+""",
+        )
+        .once(
+            "half4 main(float2 coord) {",
+            """float4 fitAt(float f) {
+    float3 rom[5];
+    float3 wall[5];
+    float3 sumRom = float3(0.02);
+    float3 sumWall = float3(0.02);
+    for (int i = 0; i < 5; i++) {
+        float2 o = float2(i == 1 || i == 3 ? 0.7 : -0.7, i < 3 ? 0.7 : -0.7);
+        if (i == 0) o = float2(0.0);
+        float2 p = (uEl[0].xy + uEl[0].zw * o - uBackOrigin) * uBackScale;
+        rom[i] = float3(backdropAt(float4(0.0), p).rgb);
+        wall[i] = float3(uWallSmall.eval((p + uBackOrigin * uBackScale - uMatrixParams.zw) * f).rgb);
+        sumRom += rom[i];
+        sumWall += wall[i];
+    }
+    float3 gain = clamp(sumRom / sumWall, 0.4, 1.6);
+    float miss = 0.0;
+    for (int i = 0; i < 5; i++) miss += dot(abs(rom[i] - wall[i] * gain), float3(0.0667));
+    return miss < 0.085 ? float4(gain, f) : float4(0.0);
+}
+
+half4 main(float2 coord) {""",
+        )
+        .once(
+            "    if (uBody > 0.0) {\n",
+            """    // The ROM does not say in which units it gives the node's position, so try the possible ones.
+    float4 W = fitAt(1.0);
+    if (W.a <= 0.0) W = fitAt(1.0 / max(uMatrixParams.x, 0.0001));
+    if (W.a <= 0.0) W = fitAt(uMatrix[0][0] / max(uMatrixParams.x * uMatrixParams.x, 0.0001));
+    if (uBody > 0.0) {
 """,
         )
 }

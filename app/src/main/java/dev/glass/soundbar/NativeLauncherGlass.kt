@@ -909,6 +909,14 @@ internal object NativeLauncherGlass {
         }
     }
 
+    /** The wallpaper has been read or has changed. */
+    fun onWallpaperReady() {
+        entries.keys.toList().forEach { drawable ->
+            drawable.invalidateSelf()
+            entries[drawable]?.owner?.get()?.invalidate()
+        }
+    }
+
     private fun bindBackdropEffect(drawable: Drawable, effect: RenderEffect) {
         val mode = field(drawable, "mBackdropMode") as? Int ?: 1
         withInternalBackdropBind {

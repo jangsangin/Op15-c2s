@@ -86,7 +86,7 @@ class MochiGlassOpticsTest {
         assertEquals(1f, mode(dark = false, labels = true), 0f)
         assertEquals(2f, mode(dark = false, labels = false), 0f)
         assertEquals(1f, mode(dark = true, labels = false), 0f)
-        val off = PanelSettings(mochiGlassEngine = true, mochiClearFolders = true, mochiDarkTint = 0.3f)
+        val off = PanelSettings(mochiGlassEngine = true, mochiDarkTint = 0.3f)
         assertEquals(off, PanelSettingsJson.decode(PanelSettingsJson.encode(off)).getOrThrow())
     }
 

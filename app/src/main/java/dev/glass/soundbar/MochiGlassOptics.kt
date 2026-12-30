@@ -128,8 +128,6 @@ internal data class MochiGlassInput(
     val adaptive: Boolean = false,
     /** Labels that stay white in light mode as well. */
     val lightLabels: Boolean = false,
-    /** Draws only the edge band and leaves the middle open. */
-    val hollow: Boolean = false,
     /** Direction towards the light, as a unit vector with y pointing down. */
     val lightX: Float = LIGHT_X,
     val lightY: Float = LIGHT_Y,
@@ -305,7 +303,6 @@ internal object MochiGlassOptics {
             1.06f + 0.08f * deep,
             0.02f,
         )
-        put("uHollow", if (g.hollow) 1f else 0f)
         put("uBody", (0.32f * deep * look.refraction * g.amount).coerceIn(0f, 0.45f))
         put("uFilm", 0.8f * look.film.coerceIn(0f, 1f))
         put("uLight", g.lightX, g.lightY)

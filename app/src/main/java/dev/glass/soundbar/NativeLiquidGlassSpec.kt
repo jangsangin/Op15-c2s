@@ -165,7 +165,6 @@ internal data class GlassOpticalParams(
     val mochiAdaptive: Boolean = false,
     val mochiTiltLight: Boolean = false,
     val mochiMaterialize: Boolean = false,
-    val mochiClearFolders: Boolean = false,
     val mochiDarkTint: Float = 0f,
 ) {
     val overridesOuterTintSlider: Boolean get() = customBlur || customTint
