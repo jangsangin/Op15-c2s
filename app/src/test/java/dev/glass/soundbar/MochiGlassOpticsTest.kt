@@ -25,8 +25,10 @@ class MochiGlassOpticsTest {
         }
     }
 
-    @Test fun engineSettingIsOffByDefaultAndRoundTrips() {
-        assertFalse(PanelSettings().effectiveOpticalParams().mochiEngine)
+    @Test fun engineIsAlwaysOnAndItsStrengthRoundTrips() {
+        assertTrue(PanelSettings().effectiveOpticalParams().mochiEngine)
+        val off = PanelSettingsJson.encode(PanelSettings(mochiGlassEngine = false))
+        assertTrue(PanelSettingsJson.decode(off).getOrThrow().mochiGlassEngine)
         val on = PanelSettings(mochiGlassEngine = true, mochiGlassStrength = 0.4f)
         assertEquals(on, PanelSettingsJson.decode(PanelSettingsJson.encode(on)).getOrThrow())
         assertTrue(on.forFeature(LiquidGlassFeature.CONTROL_CENTER).effectiveOpticalParams().mochiEngine)
@@ -115,10 +117,14 @@ class MochiGlassOpticsTest {
         assertTrue(GlassTilt.angle(9.8f, 9.8f) - GlassTilt.BASE_DEGREES <= 90f)
     }
 
-    @Test fun onlySliderProgressKeepsTheRegularEngine() {
-        for (role in LiquidGlassSurfaceRole.entries) {
-            assertEquals(role != LiquidGlassSurfaceRole.SLIDER_PROGRESS, mochiSupports(role))
-        }
+    @Test fun onlyWhiteFillsBecomeMilkGlass() {
+        fun milk(r: Float, g: Float, b: Float, a: Float, milky: Boolean = true) = MochiGlassOptics.uniforms(
+            input(62f, 62f, 31f).copy(tint = listOf(r, g, b, a), milky = milky),
+        ).getValue("uMilk")[0]
+        assertEquals(1f, milk(1f, 1f, 1f, 0.96f), 0f)
+        assertEquals(0f, milk(1f, 1f, 1f, 0.96f, milky = false), 0f)
+        assertEquals(0f, milk(1f, 1f, 1f, 0.1f), 0f)
+        assertEquals(0f, milk(1f, 0.3f, 0.3f, 0.96f), 0f)
     }
 
     @Test fun clearSliderRemovesTheVeil() {

@@ -153,7 +153,7 @@ internal object NativeLiquidGlass {
         val sampledTintArgb = if (scope == LiquidGlassScope.LAUNCHER) {
             NativeLauncherGlass.materialColor(host).takeIf { it ushr 24 != 0 } ?: directTint(host, host.background)
         } else directTint(host, host.background)
-        val mochiEffect = if (opticalParams.mochiEngine && mochiSupports(role)) {
+        val mochiEffect = if (opticalParams.mochiEngine) {
             MochiGlassEngine.contentEffect(
                 mochiSurface(target, width, height, radius, density, night, sampledTintArgb, clampedProgress).let {
                     // These pills often lie on a plain dark area, where perfectly clear glass disappears.
@@ -651,13 +651,14 @@ internal object NativeLiquidGlass {
         ) {
             NativeSystemUiGlass.resolveMediaRimColor(host)
         } else 0
-        if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
+        if (target.opticalParams.mochiEngine) {
             val night = host.resources.configuration.isNightModeActive
             // ColorOS keeps these labels white in light mode as well, so one material serves both modes.
             // Pop-up banners are the exception: they choose light or dark text themselves.
             val lightLabels = target.scope.hasLightLabels && !NativeSystemUiGlass.isFloatingNotification(drawable)
             val glassNight = night || lightLabels
             val volume = target.scope == LiquidGlassScope.VOLUME
+            val volumeFill = volume && target.role == LiquidGlassSurfaceRole.SLIDER_PROGRESS
             val inShade = target.scope == LiquidGlassScope.CONTROL_CENTER || target.scope == LiquidGlassScope.NOTIFICATION
             // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
             val veilLevel = if (volume && target.tintEnabled) 1f else MochiLook.veilLevel(
@@ -676,6 +677,8 @@ internal object NativeLiquidGlass {
                         sampledTintArgb, target.scope, target.role, target.opacityScale,
                         whiteVeilEnabled = false, night = glassNight,
                     )
+                    // The same milk glass as the sliders in the control center.
+                    volumeFill -> floatArrayOf(1f, 1f, 1f, 0.96f)
                     target.tintEnabled -> LiquidGlassParams
                         .ios27Spec(target.role, night, target.tone, true, target.opacityScale)
                         .let { floatArrayOf(it.tintR, it.tintG, it.tintB, it.tintAlpha.coerceIn(0f, 0.98f)) }
@@ -685,7 +688,7 @@ internal object NativeLiquidGlass {
                 glow = GlassTouchEffects.glowFor(drawable, glassNight),
                 adaptive = target.opticalParams.mochiAdaptive,
                 lightLabels = lightLabels,
-                milky = !volume,
+                milky = !volume || volumeFill,
                 // Both follow the shade. The lock screen has its own backdrop, which they know nothing about.
                 tiltLight = target.opticalParams.mochiTiltLight && inShade,
                 materialize = target.opticalParams.mochiMaterialize && inShade,
@@ -808,7 +811,7 @@ internal object NativeLiquidGlass {
         renderer.backdropEffect?.let { current ->
             if (renderer.lastState == state) return current
         }
-        if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
+        if (target.opticalParams.mochiEngine) {
             mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
                 .let {
                     if (target.scope == LiquidGlassScope.RECENTS) {

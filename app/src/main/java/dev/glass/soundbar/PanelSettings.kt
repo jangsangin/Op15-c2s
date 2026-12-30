@@ -184,7 +184,8 @@ internal data class PanelSettings(
     val glassContinuousCorners: Boolean = false,
     val glassTouchGlow: Boolean = false,
     val glassPressDeform: Boolean = false,
-    val mochiGlassEngine: Boolean = false,
+    /** Always on in this build. A stored or imported "off" is ignored, since no switch could turn it on again. */
+    val mochiGlassEngine: Boolean = true,
     val mochiGlassStrength: Float = DEFAULT_MOCHI_STRENGTH,
     // Experiments on top of the mochi engine.
     val mochiAdaptive: Boolean = false,
@@ -519,7 +520,7 @@ internal data class PanelSettings(
                         c.getColumnIndex("glass_continuous_corners").let { it >= 0 && c.getInt(it) != 0 },
                         c.getColumnIndex("glass_touch_glow").let { it >= 0 && c.getInt(it) != 0 },
                         c.getColumnIndex("glass_press_deform").let { it >= 0 && c.getInt(it) != 0 },
-                        c.getColumnIndex("mochi_glass_engine").let { it >= 0 && c.getInt(it) != 0 },
+                        true, // mochi_glass_engine
                         c.getColumnIndex("mochi_glass_strength").let { if (it >= 0) c.getFloat(it).coerceIn(0f, 1f) else DEFAULT_MOCHI_STRENGTH },
                         c.getColumnIndex("mochi_adaptive").let { it >= 0 && c.getInt(it) != 0 },
                         c.getColumnIndex("mochi_tilt_light").let { it >= 0 && c.getInt(it) != 0 },
@@ -623,7 +624,7 @@ internal data class PanelSettings(
             p["glass_continuous_corners"] as? Boolean ?: false,
             p["glass_touch_glow"] as? Boolean ?: false,
             p["glass_press_deform"] as? Boolean ?: false,
-            p["mochi_glass_engine"] as? Boolean ?: false,
+            true, // mochi_glass_engine
             (p["mochi_glass_strength"] as? Float ?: DEFAULT_MOCHI_STRENGTH).coerceIn(0f, 1f),
             p["mochi_adaptive"] as? Boolean ?: false,
             p["mochi_tilt_light"] as? Boolean ?: false,

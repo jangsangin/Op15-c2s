@@ -15,8 +15,6 @@ internal enum class LiquidGlassSurfaceRole {
     BUTTON,
 }
 
-/** The filled part of a slider stays solid, so that its value is easy to read. */
-internal fun mochiSupports(role: LiquidGlassSurfaceRole): Boolean = role != LiquidGlassSurfaceRole.SLIDER_PROGRESS
 
 internal data class Ios27GlassSpec(
     val tintR: Float,

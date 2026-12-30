@@ -447,6 +447,10 @@ class PanelSettingsTest {
         assertTrue(PanelSettingsJson.decode("not json").isFailure)
     }
 
+    /** The part that presets store. The engine and its own settings are global. */
+    private fun PanelSettings.presetOptics() = effectiveOpticalParams(LiquidGlassStyle.IOS27)
+        .copy(mochiEngine = false, mochiStrength = 0f, mochiDarkTint = 0f)
+
     @Test
     fun `optical presets preserve ios27 custom and saved parameters`() {
         val custom27 = GlassOpticalParams(
@@ -467,32 +471,32 @@ class PanelSettingsTest {
         var s = PanelSettings().withCustomOpticalParams(LiquidGlassStyle.IOS27, custom27)
 
         assertEquals(GlassOpticalPreset.CUSTOM, s.opticalPreset(LiquidGlassStyle.IOS27))
-        assertEquals(custom27.clamped(), s.effectiveOpticalParams(LiquidGlassStyle.IOS27))
+        assertEquals(custom27.clamped(), s.presetOptics())
 
         // Saving a named preset for iOS 27 selects it without overwriting custom params.
         val namedParams = custom27.copy(blurRadius = 4, dispersionScale = 0.8f)
         s = s.withSavedOpticalPreset(LiquidGlassStyle.IOS27, "通透|定制", namedParams, id = "p1")
         assertEquals("saved:p1", s.activeOpticalPresetKey(LiquidGlassStyle.IOS27))
-        assertEquals(namedParams.clamped(), s.effectiveOpticalParams(LiquidGlassStyle.IOS27))
+        assertEquals(namedParams.clamped(), s.presetOptics())
         assertEquals("通透|定制", s.activeOpticalPresetLabel(LiquidGlassStyle.IOS27, "默认", "自定义"))
         assertEquals(custom27.clamped(), s.savedCustomOpticalParams(LiquidGlassStyle.IOS27))
 
         // Switching iOS 27 back to CUSTOM restores the saved custom parameters.
         s = s.withOpticalPreset(LiquidGlassStyle.IOS27, GlassOpticalPreset.CUSTOM)
-        assertEquals(custom27.clamped(), s.effectiveOpticalParams(LiquidGlassStyle.IOS27))
+        assertEquals(custom27.clamped(), s.presetOptics())
 
         // JSON backup/restore round-trips all optical fields including user-saved presets.
         val roundTripped = PanelSettingsJson.decode(PanelSettingsJson.encode(s)).getOrThrow()
         assertEquals(s, roundTripped)
         assertEquals(1, roundTripped.savedOpticalPresets(LiquidGlassStyle.IOS27).size)
         assertEquals("通透|定制", roundTripped.savedOpticalPresets(LiquidGlassStyle.IOS27).first().name)
-        assertEquals(custom27.clamped(), roundTripped.effectiveOpticalParams(LiquidGlassStyle.IOS27))
+        assertEquals(custom27.clamped(), roundTripped.presetOptics())
 
         // Deleting an active saved preset falls back to DEFAULT.
         val deleted = s.withOpticalPresetKey(LiquidGlassStyle.IOS27, "saved:p1")
             .withoutSavedOpticalPreset(LiquidGlassStyle.IOS27, "p1")
         assertTrue(deleted.savedOpticalPresets(LiquidGlassStyle.IOS27).isEmpty())
         assertEquals(GlassOpticalPreset.DEFAULT.key, deleted.activeOpticalPresetKey(LiquidGlassStyle.IOS27))
-        assertEquals(GlassOpticalParams.DEFAULT.copy(blurRadius = 4), deleted.effectiveOpticalParams(LiquidGlassStyle.IOS27))
+        assertEquals(GlassOpticalParams.DEFAULT.copy(blurRadius = 4), deleted.presetOptics())
     }
 }

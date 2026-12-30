@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - colorglass-mochi
+      - mochi-only
     paths-ignore:
       - '**/*.md'
       - 'LICENSE'
