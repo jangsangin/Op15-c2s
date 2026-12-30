@@ -39,13 +39,19 @@ class MochiGlassOpticsTest {
             uniforms.findAll(MochiGlassShader).map { it.value }.toList(),
             uniforms.findAll(MochiGlassDirectShader).map { it.value }.toList(),
         )
+        assertEquals(
+            uniforms.findAll(MochiGlassShader).map { it.value }.toSet() - "uniform shader content;" +
+                setOf("uniform shader $PlatformBackdropInput;", "uniform float3x3 uMatrix;", "uniform float4 uMatrixParams;"),
+            uniforms.findAll(MochiGlassBackdropShader).map { it.value }.toSet(),
+        )
+        assertFalse(MochiGlassBackdropShader.contains("content.eval"))
         assertFalse(MochiGlassDirectShader.contains("uLane0.y"))
         assertFalse(MochiGlassDirectShader.contains("lodInfo.x"))
     }
 
     @Test fun launcherAndSliderProgressKeepTheRegularEngine() {
         for (scope in LiquidGlassScope.entries) {
-            val launcher = scope == LiquidGlassScope.LAUNCHER || scope == LiquidGlassScope.RECENTS
+            val launcher = scope == LiquidGlassScope.LAUNCHER
             assertEquals(!launcher, mochiSupports(scope, LiquidGlassSurfaceRole.PANEL))
             assertFalse(mochiSupports(scope, LiquidGlassSurfaceRole.SLIDER_PROGRESS))
         }

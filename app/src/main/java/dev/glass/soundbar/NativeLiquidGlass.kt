@@ -779,6 +779,15 @@ internal object NativeLiquidGlass {
         renderer.backdropEffect?.let { current ->
             if (renderer.lastState == state) return current
         }
+        if (target.scope == LiquidGlassScope.RECENTS && target.opticalParams.mochiEngine &&
+            mochiSupports(target.scope, target.role)
+        ) {
+            mochiBackdropEffect(target, state)?.let { effect ->
+                renderer.lastState = state
+                renderer.backdropEffect = effect
+                return effect
+            }
+        }
         bindIos27Shader(
             shader = shader,
             w = w,
@@ -795,6 +804,30 @@ internal object NativeLiquidGlass {
         renderer.lastState = state
         renderer.backdropEffect = effect
         return effect
+    }
+
+    private fun mochiBackdropEffect(target: SurfaceTarget, state: ShaderState): RenderEffect? {
+        val veilLevel = MochiLook.veilLevel(
+            target.opticalParams, target.opacityScale,
+            LiquidGlassParams.ios27TintProfile(0.5f, state.night, LiquidGlassSurfaceRole.PANEL).veilAlpha,
+        )
+        return MochiGlassEngine.backdropEffect(
+            MochiGlassEngine.Surface(
+                width = state.w, height = state.h, radius = state.radius, density = state.density, dark = state.night,
+                thickness = veilLevel - 1f,
+                strength = target.opticalParams.mochiStrength,
+                // No dark scrim lies behind the overview, and its white label has to stay readable.
+                look = MochiLook.of(target.opticalParams, veilLevel).let {
+                    it.copy(saturation = it.saturation * 1.35f, brightness = it.brightness * if (state.night) 0.78f else 0.88f)
+                },
+                tint = systemUiGlassTint(
+                    state.sampledTintArgb, target.scope, target.role, target.opacityScale,
+                    whiteVeilEnabled = false, night = state.night,
+                ),
+                amount = 1f,
+                glow = GlassGlow.NONE,
+            ),
+        )
     }
 
     private fun bindIos27Shader(

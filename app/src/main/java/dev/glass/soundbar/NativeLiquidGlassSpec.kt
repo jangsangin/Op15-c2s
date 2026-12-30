@@ -15,10 +15,10 @@ internal enum class LiquidGlassSurfaceRole {
     BUTTON,
 }
 
-/** The launcher keeps its own renderer, which gets the backdrop from the system compositor. */
+/** Home screen surfaces keep the regular engine. The overview's clear button can use either. */
 internal fun mochiSupports(scope: LiquidGlassScope, role: LiquidGlassSurfaceRole): Boolean =
     role != LiquidGlassSurfaceRole.SLIDER_PROGRESS &&
-        scope != LiquidGlassScope.LAUNCHER && scope != LiquidGlassScope.RECENTS
+        scope != LiquidGlassScope.LAUNCHER
 
 internal data class Ios27GlassSpec(
     val tintR: Float,

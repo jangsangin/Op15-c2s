@@ -569,6 +569,44 @@ internal val MochiGlassDirectShader: String by lazy {
         .replaceFunction("float4 samplePrecomp(float2 t0, float4 lodInfo, float rawLod) {", "\n    return levelS(t0, clamp(rawLod, 0.0, uMaxLod), 1.0);\n")
 }
 
+/**
+ * ColorGlass addition: the glass for ColorOS backdrop nodes, such as the overview's clear button. The ROM
+ * passes one blurred image of the whole window and places it with uMatrix and uMatrixParams, so the lens
+ * can look outside the surface. Until those are filled in, only a faint plate is drawn.
+ */
+internal val MochiGlassBackdropShader: String by lazy {
+    fun String.once(old: String, new: String): String {
+        val at = indexOf(old)
+        check(at >= 0 && indexOf(old, at + 1) < 0) { "Glass shader changed: $old" }
+        return substring(0, at) + new + substring(at + old.length)
+    }
+    MochiGlassDirectShader
+        .replace("content.eval(", "backdropAt(")
+        .once(
+            "uniform shader content;",
+            "uniform shader $PlatformBackdropInput;\nuniform float3x3 uMatrix;\nuniform float4 uMatrixParams;",
+        )
+        .once(
+            "float3 toStraight(float4 v) {",
+            """half4 backdropAt(float2 p) {
+    float2 scale = max(uMatrixParams.xy, float2(0.0000001));
+    float2 local = p + uBackOrigin * uBackScale;
+    float2 mapped = (uMatrix * float3((local - uMatrixParams.zw) / scale / scale, 0.0)).xy;
+    return half4($PlatformBackdropInput.eval(mapped).rgb, 1.0);
+}
+float3 toStraight(float4 v) {""",
+        )
+        .once(
+            "    float2 uv = (P - uBackOrigin) * uBackScale;\n",
+            """    float2 uv = (P - uBackOrigin) * uBackScale;
+    if (uMatrix[0][0] == 1.0 && uMatrix[1][1] == 1.0 &&
+        uMatrixParams.x == 1.0 && uMatrixParams.y == 1.0 && uMatrixParams.z == 0.0 && uMatrixParams.w == 0.0) {
+        return half4(half(0.12 * cov));
+    }
+""",
+        )
+}
+
 private fun String.replaceFunction(header: String, body: String): String {
     val start = indexOf(header)
     check(start >= 0) { "Shader function missing: $header" }
