@@ -334,38 +334,6 @@ internal object MochiGlassOptics {
         return out
     }
 
-    /**
-     * Digits are thin strokes inside a large view. The lens has to follow the stroke, or it would bend in things
-     * from far outside. Lengths are dp except [viewWidth] and [viewHeight].
-     */
-    fun clockUniforms(viewWidth: Int, viewHeight: Int, density: Float, stroke: Float, strength: Float, tint: List<Float>, look: MochiLook): Map<String, FloatArray> {
-        val s = stroke.coerceIn(4f, 60f)
-        val input = MochiGlassInput(
-            width = s, height = s, radius = s / 2f, density = density, dark = true, thickness = 0f, strength = strength,
-            tint = tint, amount = 1f, originX = 0f, originY = 0f, backWidth = viewWidth, backHeight = viewHeight,
-            validWidth = viewWidth.toFloat(), validHeight = viewHeight.toFloat(), maxLod = maxLod(s, 0f, density), scale = density, look = look,
-        )
-        val out = LinkedHashMap(uniforms(input))
-        val hw = viewWidth / density / 2f
-        val hh = viewHeight / density / 2f
-        out["uEl"] = FloatArray(48).also { it[0] = hw; it[1] = hh; it[2] = hw; it[3] = hh }
-        out["uFinishW"] = floatArrayOf(viewWidth.toFloat())
-        out["uFinishH"] = floatArrayOf(viewHeight.toFloat())
-        // Magnifying the whole view would shift what lies behind each digit.
-        out["uBody"] = floatArrayOf(0f)
-        return out
-    }
-
-    /** A clock of perfectly clear glass cannot be read, so some of its colour always stays. */
-    fun clockTint(textColor: Int, opacityScale: Float): List<Float> {
-        val r = (textColor shr 16 and 0xFF) / 255f
-        val g = (textColor shr 8 and 0xFF) / 255f
-        val b = (textColor and 0xFF) / 255f
-        val scale = opacityScale.coerceIn(0f, 1f)
-        val colored = max(r, max(g, b)) - min(r, min(g, b)) > 0.22f
-        return if (colored) listOf(r, g, b, 0.4f + 0.08f * scale) else listOf(1f, 1f, 1f, 0.24f + 0.2f * scale)
-    }
-
     /** Applies saturation, brightness and contrast to a colour matrix of three rows. */
     private fun grade(m: FloatArray, look: MochiLook) {
         val weights = floatArrayOf(0.2126f, 0.7152f, 0.0722f)

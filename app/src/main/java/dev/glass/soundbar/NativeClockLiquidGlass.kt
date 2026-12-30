@@ -40,7 +40,6 @@ internal object NativeClockLiquidGlass {
         val width: Int,
         val height: Int,
         val typefaceHash: Int,
-        val fine: Boolean,
     )
 
     private class DigitState {
@@ -55,7 +54,6 @@ internal object NativeClockLiquidGlass {
         val bevelMatrix = Matrix()
         var maxBevelPx = 84f
         var runtimeShader: RuntimeShader? = null
-        var strokePx = 40f
         var shaderFailed = false
         var lastBlurRadiusPx = -1
         var warmupFrames = 0
@@ -101,7 +99,7 @@ internal object NativeClockLiquidGlass {
 
         val appContext = resolveAppContext(view.context) ?: return false
         val settings = PanelSettings.read(appContext)
-        if (!settings.enabled || !settings.lockscreenLiquidGlass || !(settings.lockscreenClockLiquidGlass || usesMochi(settings))) return false
+        if (!settings.enabled || !settings.lockscreenLiquidGlass || !settings.lockscreenClockLiquidGlass) return false
 
         // Keep AOD native to avoid dark blur or burn-in while screen is dozing.
         val pm = runCatching { appContext.getSystemService(PowerManager::class.java) }.getOrNull()
@@ -137,14 +135,9 @@ internal object NativeClockLiquidGlass {
 
         val w = view.width
         val h = view.height
-        if (!ensureGlyphShaders(view, state, text, w, h, density, usesMochi(settings), drawOriginal)) return false
+        if (!ensureGlyphShaders(view, state, text, w, h, density, drawOriginal)) return false
         val maskShader = state.maskShader ?: return false
         val bevelShader = state.bevelShader ?: return false
-
-        if (usesMochi(settings)) {
-            val drawn = drawMochi(view, canvas, state, blurDrawable, settings, lockscreenSettings, optics, maskShader, bevelShader, density)
-            if (drawn || !settings.lockscreenClockLiquidGlass) return drawn
-        }
 
         val shader = state.runtimeShader ?: runCatching {
             RuntimeShader(CLOCK_LIQUID_GLASS_AGSL).also { state.runtimeShader = it }
@@ -188,74 +181,19 @@ internal object NativeClockLiquidGlass {
 
             node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
             canvas.drawRenderNode(node)
-            keepWarm(view, state, blurDrawable)
+            val ready = runCatching {
+                Reflect.field(blurDrawable, "hasReceivedFirstUpdate") as? Boolean
+            }.getOrNull()
+            if (state.warmupFrames < 40 && (ready != true || state.warmupFrames < 4)) {
+                state.warmupFrames++
+                view.postInvalidateOnAnimation()
+            }
             true
         }.onFailure { error ->
             state.shaderFailed = true
             ModuleDebugLog.e("GlassSoundbar", "Clock LiquidGlass draw failed", error)
         }.getOrDefault(false)
     }
-
-    /** The first frames of a new blur are still empty. */
-    private fun keepWarm(view: View, state: DigitState, blurDrawable: Drawable) {
-        val ready = runCatching { Reflect.field(blurDrawable, "hasReceivedFirstUpdate") as? Boolean }.getOrNull()
-        if (state.warmupFrames < 40 && (ready != true || state.warmupFrames < 4)) {
-            state.warmupFrames++
-            view.postInvalidateOnAnimation()
-        }
-    }
-
-    // ── Experiment: the clock in mochi glass ──
-
-    private var mochiShader: RuntimeShader? = null
-    private var mochiFailed = false
-
-    private fun usesMochi(settings: PanelSettings) = settings.mochiGlassEngine && settings.mochiClock && !mochiFailed
-
-    private fun drawMochi(
-        view: TextView, canvas: Canvas, state: DigitState, blurDrawable: Drawable, settings: PanelSettings,
-        lockscreen: PanelSettings, optics: GlassOpticalParams, mask: BitmapShader, edge: BitmapShader, density: Float,
-    ): Boolean = runCatching {
-        val w = view.width
-        val h = view.height
-        val shader = mochiShader ?: RuntimeShader(MochiGlassClockShader).also { mochiShader = it }
-        val node = state.node
-        node.setPosition(0, 0, w, h)
-        val target = node.beginRecording(w, h)
-        val previous = drawing.get()
-        drawing.set(true)
-        try {
-            blurDrawable.setBounds(0, 0, w, h)
-            blurDrawable.draw(target)
-        } finally {
-            drawing.set(previous)
-            node.endRecording()
-        }
-        val look = MochiLook.of(optics, 0f).let { it.copy(rim = it.rim * 1.3f) }
-        val uniforms = MochiGlassOptics.clockUniforms(
-            w, h, density, state.strokePx / density, settings.mochiGlassStrength,
-            MochiGlassOptics.clockTint(view.currentTextColor, lockscreen.shadeOverlayOpacity), look,
-        )
-        for ((name, values) in uniforms) shader.setFloatUniform(name, values)
-        shader.setInputShader("uMask", mask)
-        shader.setInputShader("uEdge", edge)
-        shader.setFloatUniform("uMaskScale", density)
-        shader.setFloatUniform("uMaxInset", state.maxBevelPx / density)
-        node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
-        canvas.drawRenderNode(node)
-        keepWarm(view, state, blurDrawable)
-        if (!mochiReported) {
-            mochiReported = true
-            ModuleDebugLog.initialize(view.context)
-            ModuleDebugLog.i("GlassSoundbar", "Mochi clock: ${w}x$h stroke=${(state.strokePx / density).roundToInt()}dp")
-        }
-        true
-    }.onFailure {
-        mochiFailed = true
-        ModuleDebugLog.e("GlassSoundbar", "Mochi clock disabled", it)
-    }.getOrDefault(false)
-
-    private var mochiReported = false
 
     private fun clearNativeClockEffects(target: View) {
         if (target.layerType != View.LAYER_TYPE_NONE) {
@@ -354,7 +292,6 @@ internal object NativeClockLiquidGlass {
         w: Int,
         h: Int,
         density: Float,
-        fine: Boolean,
         drawOriginal: (Canvas) -> Unit,
     ): Boolean {
         val key = MaskKey(
@@ -363,7 +300,6 @@ internal object NativeClockLiquidGlass {
             width = w,
             height = h,
             typefaceHash = view.typeface?.hashCode() ?: 0,
-            fine = fine,
         )
         if (state.maskShader != null && state.bevelShader != null && state.maskKey == key) {
             return true
@@ -413,10 +349,7 @@ internal object NativeClockLiquidGlass {
         val inf = 1e12f
         val distSq = FloatArray(size) { i ->
             val a = (pixels[i] ushr 24) and 0xFF
-            if (fine) {
-                // Partly covered pixels tell where in the pixel the edge runs. Without that, slanted strokes get steps.
-                if (a == 255) inf else max(0f, a / 255f - 0.5f).let { it * it }
-            } else if (a >= 128) inf else 0f
+            if (a >= 128) inf else 0f
         }
         edt2d(distSq, bw, bh)
 
@@ -426,17 +359,7 @@ internal object NativeClockLiquidGlass {
         val smoothDist = FloatArray(size)
         smooth3x3(distPx, smoothDist, bw, bh)
 
-        // The bright rim shows the smallest wobble in the direction of the edge.
-        var normalSource = smoothDist
-        if (fine) repeat(4) {
-            val next = FloatArray(size)
-            smooth3x3(normalSource, next, bw, bh)
-            normalSource = next
-        }
-
         val maxBevelPx = MAX_BEVEL_DP * density
-        // Junctions are a little thicker than the strokes themselves.
-        state.strokePx = 2f * smoothDist.max() * 0.85f
         val bevelOut = IntArray(size)
         for (y in 0 until bh) {
             val yUp = max(0, y - 1) * bw
@@ -446,10 +369,10 @@ internal object NativeClockLiquidGlass {
                 val xL = max(0, x - 1)
                 val xR = min(bw - 1, x + 1)
                 // Outward normal points from high interior distance toward 0 exterior boundary.
-                val gx = (normalSource[yUp + xL] + 2f * normalSource[yMid + xL] + normalSource[yDn + xL]) -
-                    (normalSource[yUp + xR] + 2f * normalSource[yMid + xR] + normalSource[yDn + xR])
-                val gy = (normalSource[yUp + xL] + 2f * normalSource[yUp + x] + normalSource[yUp + xR]) -
-                    (normalSource[yDn + xL] + 2f * normalSource[yDn + x] + normalSource[yDn + xR])
+                val gx = (smoothDist[yUp + xL] + 2f * smoothDist[yMid + xL] + smoothDist[yDn + xL]) -
+                    (smoothDist[yUp + xR] + 2f * smoothDist[yMid + xR] + smoothDist[yDn + xR])
+                val gy = (smoothDist[yUp + xL] + 2f * smoothDist[yUp + x] + smoothDist[yUp + xR]) -
+                    (smoothDist[yDn + xL] + 2f * smoothDist[yDn + x] + smoothDist[yDn + xR])
                 val len = hypot(gx, gy)
                 val nx = if (len > 0.0001f) gx / len else 0f
                 val ny = if (len > 0.0001f) gy / len else -1f

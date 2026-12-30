@@ -663,38 +663,6 @@ float3 toStraight(float4 v) {""",
         )
 }
 
-/**
- * ColorGlass addition: the same glass in the shape of clock digits. The shape comes from two pictures: the
- * digits themselves, and the distance to their edge with its direction.
- */
-internal val MochiGlassClockShader: String by lazy {
-    fun String.once(old: String, new: String): String {
-        val at = indexOf(old)
-        check(at >= 0 && indexOf(old, at + 1) < 0) { "Glass shader changed: $old" }
-        return substring(0, at) + new + substring(at + old.length)
-    }
-    MochiGlassDirectShader
-        .replaceFunction(
-            "float2 shapeAt(float2 P, out float d, float maxGradDist) {",
-            """
-    float4 edge = float4(uEdge.eval(P * uMaskScale));
-    d = -edge.r * uMaxInset;
-    float2 n = edge.gb * 2.0 - 1.0;
-    return length(n) > 0.001 ? normalize(n) : float2(0.0, -1.0);
-""",
-        )
-        .once(
-            "uniform float uCount;",
-            "uniform shader uMask;\nuniform shader uEdge;\nuniform float uMaskScale;\nuniform float uMaxInset;\nuniform float uCount;",
-        )
-        // Drawn as if the shape filled every pixel, then cut out with the smooth digits.
-        .once(
-            "    float cov = clamp(0.5 - d / fw, 0.0, 1.0);\n",
-            "    float digit = float(uMask.eval(coord).a);\n    if (digit <= 0.002) return half4(0.0);\n    float cov = 1.0;\n",
-        )
-        .once("    return half4(res * uFade * clamp(roughB(uv, 2.0).a, 0.0, 1.0));", "    return half4(res * uFade * digit * clamp(roughB(uv, 2.0).a, 0.0, 1.0));")
-}
-
 private fun String.replaceFunction(header: String, body: String): String {
     val start = indexOf(header)
     check(start >= 0) { "Shader function missing: $header" }
