@@ -149,8 +149,16 @@ internal object NativeLiquidGlass {
             scope = scope,
             opticalParams = opticalParams,
         )
+        val sampledTintArgb = if (scope == LiquidGlassScope.LAUNCHER) {
+            NativeLauncherGlass.materialColor(host).takeIf { it ushr 24 != 0 } ?: directTint(host, host.background)
+        } else directTint(host, host.background)
+        val mochiEffect = if (opticalParams.mochiEngine && mochiSupports(role)) {
+            MochiGlassEngine.contentEffect(
+                mochiSurface(target, width, height, radius, density, night, sampledTintArgb, clampedProgress),
+            )
+        } else null
         return runCatching {
-            bindIos27Shader(
+            if (mochiEffect == null) bindIos27Shader(
                 shader = shader,
                 w = width,
                 h = height,
@@ -159,12 +167,10 @@ internal object NativeLiquidGlass {
                 night = night,
                 amount = clampedProgress,
                 target = target,
-                sampledTintArgb = if (scope == LiquidGlassScope.LAUNCHER) {
-                    NativeLauncherGlass.materialColor(host).takeIf { it ushr 24 != 0 } ?: directTint(host, host.background)
-                } else directTint(host, host.background),
+                sampledTintArgb = sampledTintArgb,
             )
             val blurPx = opticalParams.blurRadius * clampedProgress
-            val glassShaderEffect = RenderEffect.createRuntimeShaderEffect(shader, "content")
+            val glassShaderEffect = mochiEffect ?: RenderEffect.createRuntimeShaderEffect(shader, "content")
             val hasOffset = kotlin.math.abs(offsetX) > 0.5f || kotlin.math.abs(offsetY) > 0.5f
             val blurEffect = if (blurPx >= 0.5f) {
                 RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
@@ -634,7 +640,7 @@ internal object NativeLiquidGlass {
         ) {
             NativeSystemUiGlass.resolveMediaRimColor(host)
         } else 0
-        if (target.opticalParams.mochiEngine && mochiSupports(target.scope, target.role)) {
+        if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
             val night = host.resources.configuration.isNightModeActive
             val volume = target.scope == LiquidGlassScope.VOLUME
             // The volume panel's own tint sliders pass their opacity separately, as part of the tint.
@@ -646,7 +652,7 @@ internal object NativeLiquidGlass {
                 width = w, height = h, radius = radius, density = density, dark = night,
                 // The clear-to-tinted slider: its lower half removes the veil, its upper half thickens it.
                 thickness = veilLevel - 1f,
-                look = MochiLook.of(target.opticalParams, veilLevel),
+                look = mochiLook(target, veilLevel, night),
                 strength = target.opticalParams.mochiStrength,
                 // Only the surface's own colour. The material brings its own veil.
                 tint = when {
@@ -779,10 +785,9 @@ internal object NativeLiquidGlass {
         renderer.backdropEffect?.let { current ->
             if (renderer.lastState == state) return current
         }
-        if (target.scope == LiquidGlassScope.RECENTS && target.opticalParams.mochiEngine &&
-            mochiSupports(target.scope, target.role)
-        ) {
-            mochiBackdropEffect(target, state)?.let { effect ->
+        if (target.opticalParams.mochiEngine && mochiSupports(target.role)) {
+            mochiSurface(target, w, h, state.radius, density, state.night, state.sampledTintArgb, 1f)
+                .let(MochiGlassEngine::backdropEffect)?.let { effect ->
                 renderer.lastState = state
                 renderer.backdropEffect = effect
                 return effect
@@ -806,28 +811,39 @@ internal object NativeLiquidGlass {
         return effect
     }
 
-    private fun mochiBackdropEffect(target: SurfaceTarget, state: ShaderState): RenderEffect? {
+    /** A launcher surface for the mochi engine. */
+    private fun mochiSurface(
+        target: SurfaceTarget, w: Float, h: Float, radius: Float, density: Float, night: Boolean,
+        sampledTintArgb: Int, amount: Float,
+    ): MochiGlassEngine.Surface {
         val veilLevel = MochiLook.veilLevel(
             target.opticalParams, target.opacityScale,
-            LiquidGlassParams.ios27TintProfile(0.5f, state.night, LiquidGlassSurfaceRole.PANEL).veilAlpha,
+            LiquidGlassParams.ios27TintProfile(0.5f, night, LiquidGlassSurfaceRole.PANEL).veilAlpha,
         )
-        return MochiGlassEngine.backdropEffect(
-            MochiGlassEngine.Surface(
-                width = state.w, height = state.h, radius = state.radius, density = state.density, dark = state.night,
-                thickness = veilLevel - 1f,
-                strength = target.opticalParams.mochiStrength,
-                // No dark scrim lies behind the overview, and its white label has to stay readable.
-                look = MochiLook.of(target.opticalParams, veilLevel).let {
-                    it.copy(saturation = it.saturation * 1.35f, brightness = it.brightness * if (state.night) 0.78f else 0.88f)
-                },
-                tint = systemUiGlassTint(
-                    state.sampledTintArgb, target.scope, target.role, target.opacityScale,
-                    whiteVeilEnabled = false, night = state.night,
-                ),
-                amount = 1f,
-                glow = GlassGlow.NONE,
+        return MochiGlassEngine.Surface(
+            width = w, height = h, radius = radius, density = density, dark = night,
+            thickness = veilLevel - 1f,
+            strength = target.opticalParams.mochiStrength,
+            look = mochiLook(target, veilLevel, night),
+            tint = systemUiGlassTint(
+                sampledTintArgb, target.scope, target.role, target.opacityScale,
+                whiteVeilEnabled = false, night = night,
             ),
+            amount = amount,
+            glow = GlassGlow.NONE,
         )
+    }
+
+    /** No dark scrim lies behind launcher surfaces, and their labels and icons have to stay readable. */
+    private fun mochiLook(target: SurfaceTarget, veilLevel: Float, night: Boolean): MochiLook {
+        val look = MochiLook.of(target.opticalParams, veilLevel)
+        return when (target.scope) {
+            LiquidGlassScope.RECENTS ->
+                look.copy(saturation = look.saturation * 1.35f, brightness = look.brightness * if (night) 0.78f else 0.88f)
+            LiquidGlassScope.LAUNCHER ->
+                look.copy(saturation = look.saturation * 1.25f, brightness = look.brightness * if (night) 0.86f else 0.94f)
+            else -> look
+        }
     }
 
     private fun bindIos27Shader(

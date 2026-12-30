@@ -15,10 +15,8 @@ internal enum class LiquidGlassSurfaceRole {
     BUTTON,
 }
 
-/** Home screen surfaces keep the regular engine. The overview's clear button can use either. */
-internal fun mochiSupports(scope: LiquidGlassScope, role: LiquidGlassSurfaceRole): Boolean =
-    role != LiquidGlassSurfaceRole.SLIDER_PROGRESS &&
-        scope != LiquidGlassScope.LAUNCHER
+/** The filled part of a slider stays solid, so that its value is easy to read. */
+internal fun mochiSupports(role: LiquidGlassSurfaceRole): Boolean = role != LiquidGlassSurfaceRole.SLIDER_PROGRESS
 
 internal data class Ios27GlassSpec(
     val tintR: Float,

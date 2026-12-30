@@ -49,11 +49,9 @@ class MochiGlassOpticsTest {
         assertFalse(MochiGlassDirectShader.contains("lodInfo.x"))
     }
 
-    @Test fun launcherAndSliderProgressKeepTheRegularEngine() {
-        for (scope in LiquidGlassScope.entries) {
-            val launcher = scope == LiquidGlassScope.LAUNCHER
-            assertEquals(!launcher, mochiSupports(scope, LiquidGlassSurfaceRole.PANEL))
-            assertFalse(mochiSupports(scope, LiquidGlassSurfaceRole.SLIDER_PROGRESS))
+    @Test fun onlySliderProgressKeepsTheRegularEngine() {
+        for (role in LiquidGlassSurfaceRole.entries) {
+            assertEquals(role != LiquidGlassSurfaceRole.SLIDER_PROGRESS, mochiSupports(role))
         }
     }
 

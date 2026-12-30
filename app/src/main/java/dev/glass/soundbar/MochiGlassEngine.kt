@@ -167,18 +167,37 @@ internal object MochiGlassEngine {
         } finally {
             node.endRecording()
         }
-        val input = input(
-            s, left = 0f, top = 0f, backWidth = bounds.width(), backHeight = bounds.height(),
-            validWidth = s.width, validHeight = s.height,
-            maxLod = MochiGlassOptics.maxLod(min(s.width, s.height) / s.density, s.thickness, s.density), scale = s.density,
-            seesOutside = false,
-        )
+        val input = directInput(s)
         if (state.directInput != input) {
-            for ((name, values) in MochiGlassOptics.uniforms(input)) directShader.setFloatUniform(name, values)
-            node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(directShader, "content"))
+            node.setRenderEffect(directEffect(input))
             state.directInput = input
         }
         canvas.drawRenderNode(node)
+    }
+
+    private fun directInput(s: Surface) = input(
+        s, left = 0f, top = 0f, backWidth = ceil(s.width).toInt(), backHeight = ceil(s.height).toInt(),
+        validWidth = s.width, validHeight = s.height,
+        maxLod = MochiGlassOptics.maxLod(min(s.width, s.height) / s.density, s.thickness, s.density), scale = s.density,
+        seesOutside = false,
+    )
+
+    private fun directEffect(input: MochiGlassInput): RenderEffect {
+        for ((name, values) in MochiGlassOptics.uniforms(input)) directShader.setFloatUniform(name, values)
+        return RenderEffect.createRuntimeShaderEffect(directShader, "content")
+    }
+
+    /** Glass for a view whose blurred background arrives as the effect's input, such as app drawer buttons. */
+    fun contentEffect(surface: Surface): RenderEffect? {
+        if (failed) return null
+        val s = if (surface.look.blur == null) surface else surface.with(look = surface.look.copy(blur = 0.5f))
+        return runCatching {
+            directEffect(directInput(s)).also {
+                if (reported.add("content effect")) {
+                    ModuleDebugLog.i(TAG, "Mochi glass drawing: view background ${s.width.toInt()}x${s.height.toInt()}")
+                }
+            }
+        }.onFailure(::fail).getOrNull()
     }
 
     private fun input(
