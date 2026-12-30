@@ -592,6 +592,16 @@ half4 main(float2 coord) {
         // Light on glass carries some of the colour behind it. Pure white reads as a drawn outline.
         float3 light = mix(float3(1.0), clamp(res.rgb * 1.5 + 0.4, 0.0, 1.0), 0.5);
         res = float4(a * light + (1.0 - a) * res.rgb, a + (1.0 - a) * res.a);
+        // Light alone cannot show on white. A polished rim needs a sharp streak with darker glass beside it.
+        if (uMilk.x > 0.0) {
+            float arc = smoothstep(0.5, 0.97, abs(facing)) * (facing > 0.0 ? 1.0 : 0.75);
+            float streak = exp(-pow((X - 1.7) / 0.6, 2.0)) * arc;
+            // Dark on both sides of the streak, tinted like the backdrop so that it does not look like dirt.
+            float groove = 0.7 * exp(-pow((X - 0.3) / 0.6, 2.0)) + exp(-pow((X - 3.3) / 1.0, 2.0));
+            float3 shade = mix(float3(1.0), clamp(toStraight(sampleB(uv, uBandLod)).rgb * 1.2, 0.0, 1.0), 0.3);
+            res.rgb *= mix(float3(1.0), shade, clamp(uBoost * groove * (0.15 + 0.85 * arc), 0.0, 1.0));
+            res.rgb = mix(res.rgb, float3(res.a), min(uBoost * 1.4, 1.0) * streak);
+        }
     }
     res = finalizeLiquidOutput(res);
     // The shade fades its backdrop in and out. Follow it instead of turning opaque early.
