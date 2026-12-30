@@ -1450,18 +1450,38 @@ internal object NativeSystemUiGlass {
         return drawCapturedNode(canvas, host, bounds, scrimBehindViewRef?.get(), scrimBackdropNode, scrimBackdropReady, scrimBlurAmount)
     }
 
+    private val gridSliders = WeakHashMap<View, Boolean>()
     private val gridSliderFills = WeakHashMap<Drawable, Boolean>()
+    private var gridDrawHost: WeakReference<View>? = null
+    private var gridDrawTime = -1L
 
     /**
-     * The tile grid module draws the filled part of a horizontal slider as a second surface on the same view.
-     * Its config does not carry the white of a stock slider, so the fill would become clear glass.
+     * A horizontal slider of the tile grid module: a view of its own around the stock slider. Its class name is
+     * shortened in released builds, so only its structure tells.
+     */
+    private fun isGridSlider(host: View): Boolean = gridSliders.getOrPut(host) {
+        val name = host.javaClass.name
+        if (host !is android.view.ViewGroup || STOCK_PACKAGES.any { name.startsWith(it) }) return@getOrPut false
+        (0 until host.childCount).any { index ->
+            val child = host.getChildAt(index).javaClass.name
+            child.contains("Slider") || child.contains("SeekBar")
+        }
+    }
+
+    private val STOCK_PACKAGES = arrayOf("com.oplus.", "com.oplusos.", "com.android.", "com.coui.", "android.", "androidx.")
+
+    /**
+     * Such a slider draws its track and then its filled part, both as surfaces of the same view. The first one in
+     * a frame is the track. The answer is kept, because the two never change places.
      */
     fun isGridSliderFill(host: View, drawable: Drawable): Boolean {
-        if (!host.javaClass.name.startsWith("immo.controlcentre.")) return false
+        if (!isGridSlider(host)) return false
+        val first = gridDrawHost?.get() !== host || gridDrawTime != host.drawingTime
+        gridDrawHost = WeakReference(host)
+        gridDrawTime = host.drawingTime
         return gridSliderFills.getOrPut(drawable) {
-            val fill = Reflect.fieldOrNull(host, "fill") as? Drawable ?: return false
-            fill === drawable || generateSequence(drawable.callback) { (it as? Drawable)?.callback }.take(5).any { it === fill } ||
-                Reflect.declaredFieldValues(fill).any { it.second === drawable }
+            ModuleDebugLog.i("GlassSoundbar", "Grid slider ${if (first) "track" else "fill"}: ${host.width}x${host.height} ${host.javaClass.name}")
+            !first
         }
     }
 
@@ -2489,6 +2509,7 @@ internal object NativeSystemUiGlass {
             cur = cur.parent
             depth++
         }
+        if (isGridSlider(host)) names.add("Slider")
         return ControlCenterGlassRouting.isEnabled(settings, ControlCenterGlassRouting.classify(names))
     }
 
@@ -2613,7 +2634,7 @@ internal object NativeSystemUiGlass {
         val hostName = host.javaClass.name
         val isPanelHost = isMediaOrDialogHost(host)
         val role = when {
-            hostName.contains("SeekBar", ignoreCase = true) ||
+            isGridSlider(host) || hostName.contains("SeekBar", ignoreCase = true) ||
                 hostName.contains("Slider", ignoreCase = true) -> LiquidGlassSurfaceRole.SLIDER_TRACK
             isPanelHost -> LiquidGlassSurfaceRole.PANEL
             hasControlCenterCallback(drawable) ||
