@@ -117,6 +117,17 @@ class MochiGlassOpticsTest {
         assertTrue(GlassTilt.angle(9.8f, 9.8f) - GlassTilt.BASE_DEGREES <= 90f)
     }
 
+    @Test fun weightedCornersMatchTheStockCard() {
+        fun visible(r: Float, w: Float, capsule: Float) = LiquidGlassParams.visibleCornerRadius(r, w, capsule)
+        // Measured on the torch card: 52 dp with the stock weight looks like about 38 dp.
+        assertEquals(37f, visible(52f, 3f, 157f), 1.5f)
+        assertEquals(52f, visible(52f, 2f, 157f), 0f)
+        assertEquals(31f, visible(31f, 3f, 31f), 0.001f)
+        assertEquals(31f, visible(90f, 3f, 31f), 0.001f)
+        var last = 0f
+        for (r in 1..31) visible(r.toFloat(), 3f, 31f).let { assertTrue(it > last); last = it }
+    }
+
     @Test fun onlyWhiteFillsBecomeMilkGlass() {
         fun milk(r: Float, g: Float, b: Float, a: Float, milky: Boolean = true) = MochiGlassOptics.uniforms(
             input(62f, 62f, 31f).copy(tint = listOf(r, g, b, a), milky = milky),

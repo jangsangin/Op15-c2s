@@ -1099,7 +1099,7 @@ internal object NativeLiquidGlass {
                     (Reflect.call(targetConfig, "getCornerRadius") as? Float)?.takeIf { it > 0f }
                 }.getOrNull() ?: readConfigCornerRadius(targetConfig, drawable)
                 if (animated != null && animated > 0f) {
-                    return animated.coerceAtMost(capsule)
+                    return LiquidGlassParams.visibleCornerRadius(animated, readConfigCornerWeight(targetConfig, drawable), capsule)
                 }
             } else {
                 LiquidGlassParams.unifiedSystemUiCornerRadius(target.role, width, height, density, target.radiusDp)
@@ -1118,6 +1118,22 @@ internal object NativeLiquidGlass {
         }
         dynamic?.takeIf { it > 0f }?.let { return it.coerceAtMost(capsule) }
         return capsule
+    }
+
+    private val reportedCornerWeights = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    private fun readConfigCornerWeight(config: Any, drawable: Drawable): Float {
+        val path = runCatching {
+            Reflect.call(config, "getPathProvider")?.let { (Reflect.call(it, "getCornerWeight", drawable) as? Number)?.toFloat() }
+        }.getOrNull()?.takeIf { it > 0f }
+        val stroke = if (path != null) null else runCatching {
+            Reflect.call(config, "getGradientStrokeCornerParam")?.let { (Reflect.call(it, "getWeight") as? Number)?.toFloat() }
+        }.getOrNull()?.takeIf { it > 0f }
+        val report = "path=$path stroke=$stroke"
+        if (reportedCornerWeights.size < 12 && reportedCornerWeights.add(report)) {
+            ModuleDebugLog.i("GlassSoundbar", "Card corner weight: $report")
+        }
+        return path ?: stroke ?: LiquidGlassParams.DEFAULT_CORNER_WEIGHT
     }
 
     private fun readConfigCornerRadius(config: Any, drawable: Drawable): Float? {

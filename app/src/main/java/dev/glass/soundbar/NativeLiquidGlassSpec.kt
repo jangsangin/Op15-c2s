@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.log2
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
@@ -299,6 +300,22 @@ internal object LiquidGlassParams {
      * different sizes by applying a single absolute dp radius clamped to half the short edge,
      * while preserving circular 1x1 tiles / small round buttons and native slider tracks.
      */
+    /** ColorOS uses this corner weight on its cards and dialogs. */
+    const val DEFAULT_CORNER_WEIGHT = 3f
+
+    /**
+     * ColorOS describes a corner by a radius and a weight, the exponent of a superellipse. 2 is a circle, and
+     * higher values fill the corner more. Returns the radius whose corner cuts off as much along the diagonal.
+     * Shapes that are nearly capsules or circles keep their radius, so a tile can grow into a card smoothly.
+     */
+    fun visibleCornerRadius(radius: Float, weight: Float, capsule: Float): Float {
+        if (radius <= 0f || capsule <= 0f || weight <= 2f) return radius.coerceIn(0f, capsule.coerceAtLeast(0f))
+        val limited = radius.coerceAtMost(capsule)
+        val factor = (1f - 2f.pow(-1f / weight.coerceAtMost(8f))) / (1f - 2f.pow(-0.5f))
+        val round = ((limited / capsule - 0.7f) / 0.25f).coerceIn(0f, 1f)
+        return limited * (factor + (1f - factor) * round)
+    }
+
     fun unifiedSystemUiCornerRadius(
         role: LiquidGlassSurfaceRole,
         width: Float,
