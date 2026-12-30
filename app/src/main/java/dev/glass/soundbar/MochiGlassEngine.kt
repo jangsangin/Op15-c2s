@@ -368,16 +368,8 @@ internal object MochiGlassEngine {
                 setFloatUniform("uMatrix", floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f))
                 setFloatUniform("uMatrixParams", 1f, 1f, 0f, 0f)
             }.also { backdropShader = it }
-            val shortEdge = min(s.width, s.height) / s.density
-            val pad = MochiGlassOptics.reach(shortEdge, s.look.refraction) * s.density
-            val width = s.width + 2f * pad
-            val height = s.height + 2f * pad
-            val input = input(
-                s, left = -pad, top = -pad, backWidth = ceil(width).toInt(), backHeight = ceil(height).toInt(),
-                validWidth = width, validHeight = height,
-                maxLod = MochiGlassOptics.maxLod(shortEdge, s.thickness, s.density, s.look.blur), scale = s.density,
-            )
-            for ((name, values) in MochiGlassOptics.uniforms(input)) shader.setFloatUniform(name, values)
+            // The ROM image has the size of the window, but it is black outside the node.
+            for ((name, values) in MochiGlassOptics.uniforms(directInput(s))) shader.setFloatUniform(name, values)
             RenderEffect.createRuntimeShaderEffect(shader, PlatformBackdropInput).also {
                 if (reported.add("backdrop node")) {
                     ModuleDebugLog.i(TAG, "Mochi glass drawing: backdrop node ${s.width.toInt()}x${s.height.toInt()}")

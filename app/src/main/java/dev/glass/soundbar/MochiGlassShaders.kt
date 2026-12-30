@@ -594,8 +594,8 @@ internal val MochiGlassDirectShader: String by lazy {
 
 /**
  * ColorGlass addition: the glass for ColorOS backdrop nodes, such as the overview's clear button. The ROM
- * passes one blurred image of the whole window and places it with uMatrix and uMatrixParams, so the lens
- * can look outside the surface. Until those are filled in, only a faint plate is drawn.
+ * passes a blurred image and places it with uMatrix and uMatrixParams. Until those are filled in, only a
+ * faint plate is drawn.
  */
 internal val MochiGlassBackdropShader: String by lazy {
     fun String.once(old: String, new: String): String {

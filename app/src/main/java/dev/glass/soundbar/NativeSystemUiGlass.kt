@@ -153,6 +153,9 @@ internal object NativeSystemUiGlass {
         var lastFeature: LiquidGlassFeature? = null,
     )
 
+    /** Enough steps for a smooth fade, and still a nearly sharp picture. */
+    private const val MIN_SCRIM_RADIUS = 24
+
     private class ScrimState(
         var original: NativeSurfacePreset,
         var lastTone: Float = 0f,
@@ -1753,8 +1756,15 @@ internal object NativeSystemUiGlass {
         val blurFactor = (activeBlurScale / PanelSettings.DEFAULT_TINT_OPACITY).coerceIn(0f, 2f)
         val toneAmount = activeTone * 0.55f
         runCatching {
-            val targetRadius = (state.original.radius * blurFactor).roundToInt().coerceIn(0, 300)
-            val targetMotionRadius = state.original.motionRadius?.let { (it * blurFactor).roundToInt().coerceIn(0, 300) }
+            // ColorOS fades the backdrop through its blur radius and removes it at radius 0. With almost no
+            // radius left there is nothing to fade, so the whole shade switches on and off in one frame.
+            val shortFade = blurFactor < 0.5f
+            val minimum = if (shortFade) MIN_SCRIM_RADIUS.coerceAtMost(state.original.radius) else 0
+            val targetRadius = (state.original.radius * blurFactor).roundToInt().coerceIn(minimum, 300)
+            val targetMotionRadius = state.original.motionRadius?.let {
+                (it * blurFactor).roundToInt().coerceIn(minimum.coerceAtMost(it), 300)
+            }
+            val fade = if (shortFade) true else null
             Reflect.call(config, "setBlurRadius", targetRadius)
             if (targetMotionRadius != null) {
                 Reflect.call(config, "setMotionBlurRadius", targetMotionRadius)
@@ -1768,15 +1778,15 @@ internal object NativeSystemUiGlass {
                 Reflect.call(proxy, "applyBlurConfig")
                 NativeLiquidGlass.clearProxyPlatformShader(proxy)
             } else {
-                val adjustedPlatform = if (isDefaultOverlay) {
+                val adjustedPlatform = if (isDefaultOverlay && fade == null) {
                     state.original.platformMix
                 } else {
-                    NativePanelTone.adjustMix(state.original.platformMix, toneAmount, copy = true, opacityScale = opacityScale)
+                    NativePanelTone.adjustMix(state.original.platformMix, toneAmount, fade, copy = true, opacityScale = opacityScale)
                 }
-                val adjustedMotion = if (isDefaultOverlay) {
+                val adjustedMotion = if (isDefaultOverlay && fade == null) {
                     state.original.motionMix
                 } else {
-                    NativePanelTone.adjustMix(state.original.motionMix, toneAmount, copy = true, opacityScale = opacityScale)
+                    NativePanelTone.adjustMix(state.original.motionMix, toneAmount, fade, copy = true, opacityScale = opacityScale)
                 }
                 val adjustedColor = if (isDefaultOverlay) {
                     state.original.color
@@ -1797,6 +1807,11 @@ internal object NativeSystemUiGlass {
             }
             scrimView?.invalidate()
             state.modified = true
+            ModuleDebugLog.i(
+                "GlassSoundbar",
+                "Shade backdrop: radius ${state.original.radius}->$targetRadius motion ${state.original.motionRadius}->$targetMotionRadius " +
+                    "overlay=$opacityScale fade=$fade mix=${state.original.platformMix}",
+            )
         }.onFailure { ModuleDebugLog.w("GlassSoundbar", "Scrim backdrop overlay/blur update failed", it) }
     }
 

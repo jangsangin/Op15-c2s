@@ -154,7 +154,16 @@ internal object NativeLiquidGlass {
         } else directTint(host, host.background)
         val mochiEffect = if (opticalParams.mochiEngine && mochiSupports(role)) {
             MochiGlassEngine.contentEffect(
-                mochiSurface(target, width, height, radius, density, night, sampledTintArgb, clampedProgress),
+                mochiSurface(target, width, height, radius, density, night, sampledTintArgb, clampedProgress).let {
+                    // These pills often lie on a plain dark area, where perfectly clear glass disappears.
+                    it.with(
+                        look = it.look.copy(
+                            clarity = it.look.clarity.coerceAtMost(0.35f),
+                            brightness = it.look.brightness * 1.2f,
+                            rim = it.look.rim * 1.5f,
+                        ),
+                    )
+                },
             )
         } else null
         return runCatching {
