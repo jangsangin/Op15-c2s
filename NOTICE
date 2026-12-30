@@ -1,0 +1,49 @@
+ColorGlass — Third-Party Software Notices
+
+ColorGlass itself is distributed under the GNU General Public License v3.0
+(GPL-3.0) as stated in LICENSE. Third-party open-source components incorporated
+into or adapted by this project retain their respective original licenses.
+
+-------------------------------------------------------------------------------
+1. AndroidLiquidGlass (https://github.com/Kyant0/AndroidLiquidGlass)
+-------------------------------------------------------------------------------
+Copyright 2025 Kyant
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+A copy of the full Apache License 2.0 text is provided at:
+- LICENSES/Apache-2.0-AndroidLiquidGlass.txt (source repository)
+- META-INF/LICENSE-AndroidLiquidGlass.txt (distributed APK)
+
+Modification notice (Apache License 2.0, Section 4(b)):
+- app/src/main/java/dev/glass/soundbar/LiquidGlassCustomPage.kt was adapted
+  from the AndroidLiquidGlass glass playground concept and modified for
+  ColorGlass (iOS 27 AGSL shader parameters, preset management, and
+  per-feature configuration).
+- Additional AndroidLiquidGlass components are consumed transitively via the
+  LiquidGlassUI submodule, which preserves its own upstream license files.
+
+-------------------------------------------------------------------------------
+2. mochi-compose (https://github.com/feice11/mochi-compose)
+-------------------------------------------------------------------------------
+Copyright 2026 mochi-compose contributors
+
+Licensed under the Apache License, Version 2.0. The full license text is the
+same file listed in section 1.
+
+Modification notice (Apache License 2.0, Section 4(b)):
+- app/src/main/java/dev/glass/soundbar/GlassTouchMotion.kt and the touch glow
+  falloff in NativeLiquidGlassSpec.kt were adapted from MochiElastic.kt,
+  MochiPressDeform.kt, MochiGlow.kt and GlowAgsl.kt, and rewritten for Android
+  views hooked inside SystemUI.
+- MochiGlassShaders.kt and MochiGlassOptics.kt were ported from
+  effect/glass/engine (LiquidShaders.kt, LiquidRecipe.kt, LiquidUniforms.kt).
+
+PERSONAL BUILD ONLY. mochi-compose states that this engine comes from
+https://liquid.refract.im/launch/, which has no open-source license and was
+published in mochi-compose with its author's permission. Do not publish this
+branch or an APK built from it.

@@ -1,0 +1,44 @@
+name: 功能建议
+description: 提出新功能、交互改进或界面定制需求
+title: "[建议]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块
+      options:
+        - 音量面板
+        - 控制中心
+        - 通知中心 / 横幅通知
+        - 流体云
+        - 锁屏界面 / 锁屏时钟
+        - 系统桌面 / 最近任务
+        - 设置应用 / 工具
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题或使用场景
+      placeholder: 描述目前遇到的不便，或希望在什么场景下使用该功能
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的功能或交互方式
+      placeholder: 尽量说明开关位置、默认状态以及期望表现
+    validations:
+      required: true
+
+  - type: textarea
+    id: reference
+    attributes:
+      label: 参考截图或示例（选填）
+      description: 可直接拖拽上传参考图，或附上类似实现链接
+    validations:
+      required: false

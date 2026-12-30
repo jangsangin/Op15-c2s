@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ColorGlass</string>
+
+    <!-- Bottom tabs -->
+    <string name="tab_home">홈</string>
+    <string name="tab_home_title">홈</string>
+    <string name="tab_panel">기능</string>
+    <string name="tab_panel_title">기능</string>
+    <string name="volume_panel_title">볼륨 패널</string>
+    <string name="tab_shortcuts">바로가기</string>
+    <string name="tab_shortcuts_title">바로가기 버튼</string>
+    <string name="tab_settings">설정</string>
+    <string name="tab_settings_title">설정</string>
+    <string name="action_restart_scope">범위 다시 시작</string>
+
+    <!-- Sections -->
+    <string name="section_material">재질</string>
+    <string name="section_systemui_liquid_glass">리퀴드 글래스</string>
+    <string name="section_liquid_glass_switches">스위치</string>
+    <string name="section_liquid_glass_params">매개변수 조정</string>
+    <string name="shade_backdrop_page_title">알림 및 제어 센터</string>
+    <string name="notification_liquid_glass_title">시스템 알림</string>
+    <string name="heads_up_liquid_glass_title">상단 팝업 알림</string>
+    <string name="test_heads_up_action">테스트 팝업 알림 보내기</string>
+    <string name="test_heads_up_notif_channel">팝업 알림 테스트</string>
+    <string name="test_heads_up_notif_title">리퀴드 글래스 팝업 알림 테스트</string>
+    <string name="test_heads_up_notif_body">상단 팝업 알림의 리퀴드 글래스 효과 미리보기입니다. 탭하면 지워집니다.</string>
+    <string name="test_heads_up_permission_denied">먼저 알림 권한을 허용한 뒤 테스트 알림을 보내세요</string>
+    <string name="fluid_cloud_liquid_glass_title">플루이드 클라우드 펼침</string>
+    <string name="fluid_cloud_top_gradient_title">플루이드 클라우드 상단 검은색 그라데이션</string>
+    <string name="control_center_liquid_glass_title">제어 센터</string>
+    <string name="switch_control_center_top_buttons_glass">상단 버튼 글래스 효과</string>
+    <string name="switch_control_center_sliders_and_devices_glass">밝기·볼륨 슬라이더와 기기 카드</string>
+    <string name="switch_control_center_secondary_pages_glass">하위 페이지(상세 및 미디어 패널)</string>
+    <string name="section_control_center_header">상단 버튼</string>
+    <string name="switch_hide_control_center_edit_button">오른쪽 위 편집 버튼 숨기기</string>
+    <string name="switch_hide_control_center_settings_button">오른쪽 위 설정 버튼 숨기기</string>
+    <string name="section_control_center_sliders">슬라이더 및 퍼센트</string>
+    <string name="switch_control_center_brightness_percentage">밝기 퍼센트 표시</string>
+    <string name="switch_control_center_volume_percentage">볼륨 퍼센트 표시</string>
+    <string name="slider_control_center_percentage_opacity">슬라이더 퍼센트 불투명도 · %1$d%%</string>
+    <string name="row_control_center_percentage_color">슬라이더 퍼센트 색상</string>
+    <string name="slider_control_center_opacity">슬라이더 불투명도 · %1$d%%</string>
+    <string name="percentage_color_default_white">기본 흰색</string>
+    <string name="percentage_color_reset">기본 흰색으로 복원</string>
+    <string name="lockscreen_liquid_glass_title">잠금 화면</string>
+    <string name="lockscreen_clock_liquid_glass_title">잠금 화면 시계</string>
+    <string name="shade_glass_white_veil_title">유리 반투명 흰색 바탕</string>
+    <string name="glass_corner_radius_title">모서리 반경 통일</string>
+    <string name="glass_corner_radius_value">모서리 반경 통일 · %1$d dp</string>
+    <string name="section_glass_ios_effects">iOS 스타일 효과</string>
+    <string name="switch_glass_continuous_corners">연속 곡률 모서리</string>
+    <string name="switch_glass_touch_glow">터치 지점 빛 번짐</string>
+    <string name="switch_glass_press_deform">누를 때 탄성 변형</string>
+    <string name="switch_mochi_glass_engine">시스템 UI와 홈 화면에 mochi 유리 사용 (실험)</string>
+    <string name="slider_mochi_glass_strength">mochi 유리 효과 세기 · %1$d%%</string>
+    <string name="slider_mochi_dark_tint">다크 모드 썬팅 농도 · %1$d%%</string>
+    <string name="switch_mochi_adaptive">배경 밝기에 맞춰 자동 조절 (실험)</string>
+    <string name="switch_mochi_tilt_light">기울이면 움직이는 빛 (실험)</string>
+    <string name="switch_mochi_materialize">휘면서 나타나는 유리 (실험)</string>
+    <string name="shade_overlay_tone_title">배경 오버레이 명암</string>
+    <string name="shade_overlay_opacity_title">배경 오버레이 불투명도</string>
+    <string name="shade_blur_scale_title">배경 흐림 정도</string>
+    <string name="shared_shade_backdrop">알림 및 제어 센터 공용 배경</string>
+    <string name="section_adjustments">세부 조정</string>
+    <string name="section_display">표시</string>
+    <string name="section_game_volume">게임 내 볼륨 바</string>
+    <string name="section_shortcuts">바로가기 버튼</string>
+    <string name="section_headset_modes">이어폰 모드 전환</string>
+    <string name="section_module">모듈</string>
+    <string name="section_interface">인터페이스</string>
+    <string name="section_config">구성</string>
+    <string name="section_logs">로그</string>
+    <string name="section_support">지원</string>
+    <string name="section_about">정보</string>
+
+    <!-- Material & Adjustments -->
+    <string name="row_material">재질</string>
+    <string name="row_glass_blur_fps">샘플링 속도</string>
+    <string name="blur_fps_static">정적</string>
+    <string name="blur_fps_30">30 Hz</string>
+    <string name="blur_fps_60">60 Hz</string>
+    <string name="blur_fps_120">120 Hz</string>
+    <string name="row_tone">바탕색</string>
+    <string name="row_dispersion">색 분산</string>
+    <string name="row_border_highlight">테두리 하이라이트</string>
+    <string name="row_radius">모서리</string>
+    <string name="row_length">길이</string>
+    <string name="row_position">세로 위치</string>
+
+    <string name="tone_off">꺼짐</string>
+    <string name="tone_slider_only">볼륨 바만</string>
+    <string name="tone_panel_only">패널만</string>
+    <string name="mode_liquid_glass">리퀴드 글래스</string>
+    <string name="mode_native_material">기본 재질</string>
+    <string name="tone_section_panel">패널 · %1$s</string>
+    <string name="tone_section_slider">볼륨 바 및 바로가기 버튼 · %1$s</string>
+    <string name="row_enable_tint">바탕색 사용</string>
+    <string name="slider_opacity">불투명도</string>
+    <string name="slider_light_mode">라이트 모드</string>
+    <string name="slider_dark_mode">다크 모드</string>
+    <string name="slider_panel_radius">패널 모서리</string>
+    <string name="slider_volume_length">볼륨 바 길이</string>
+    <string name="slider_portrait_position">세로 화면 위치</string>
+    <string name="slider_landscape_position">가로 화면 위치</string>
+    <string name="slider_default">기본값</string>
+    <string name="slider_reset">복원</string>
+
+    <!-- Display switches -->
+    <string name="switch_disable_auto_thin">볼륨 바 굵기 변화 효과 끄기</string>
+    <string name="switch_hide_labels">볼륨 이름 숨기기</string>
+    <string name="switch_show_collapsed_volume_percentage">단일 볼륨 바에 퍼센트 표시</string>
+    <string name="switch_show_expanded_volume_percentage">펼친 볼륨 바에 퍼센트 표시</string>
+    <string name="slider_volume_percentage_opacity">볼륨 퍼센트 불투명도 · %1$d%%</string>
+    <string name="row_volume_percentage_color">볼륨 퍼센트 색상</string>
+    <string name="switch_hide_multi_app">게임 중 자동 다중 앱 볼륨 바 끄기</string>
+    <string name="switch_left_side">볼륨 바를 왼쪽에 표시</string>
+    <string name="switch_block_app_volume">앱이 시스템 볼륨 바를 덮지 못하게 하기</string>
+    <string name="toast_block_app_volume_hint">처음 사용할 때는 LSPosed에서 시스템 프레임워크(system)를 선택하고 휴대폰을 다시 시작하세요</string>
+    <string name="row_grant_game_scope">게임 도우미 범위 허용</string>
+    <string name="detail_grant_game_scope">허용해야 게임 내 볼륨 바에 모듈 효과를 적용하고 자동 다중 앱 볼륨 바를 숨길 수 있습니다</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_ringer">벨소리 모드</string>
+    <string name="shortcut_dnd">방해 금지</string>
+    <string name="shortcut_headset">이어폰 모드</string>
+    <string name="cd_selected">선택됨</string>
+    <string name="cd_done">완료</string>
+
+    <!-- Module & Scope -->
+    <string name="row_enable_module">모듈 사용</string>
+    <string name="row_lsposed">LSPosed</string>
+    <string name="status_ready">준비됨</string>
+    <string name="status_connecting">연결 중…</string>
+    <string name="status_disconnected">연결 안 됨</string>
+    <string name="status_missing_scope">범위 누락</string>
+    <string name="status_inactive">비활성</string>
+    <string name="row_scope_details">범위 상태</string>
+    <string name="scope_systemui">시스템 UI</string>
+    <string name="scope_system">시스템 프레임워크</string>
+    <string name="scope_games">게임 도우미</string>
+    <string name="scope_disconnected">관리자에 연결되지 않음</string>
+    <string name="row_show_launcher_icon">홈 화면 아이콘 표시</string>
+
+    <!-- Config backup / reset -->
+    <string name="row_export_config">구성 내보내기</string>
+    <string name="row_import_config">구성 가져오기</string>
+    <string name="row_reset_all">모든 설정을 기본값으로 복원</string>
+    <string name="toast_config_exported">구성을 내보냈습니다</string>
+    <string name="toast_config_export_failed">구성을 내보내지 못했습니다</string>
+    <string name="toast_config_imported">구성을 가져왔습니다</string>
+    <string name="toast_config_import_failed">구성 가져오기 실패: 잘못된 파일 형식입니다</string>
+    <string name="toast_config_reset">기본 설정으로 복원했습니다</string>
+
+    <!-- Logs -->
+    <string name="row_hook_log_level">Hook 로그 수준</string>
+    <string name="row_export_log">로그 내보내기</string>
+    <string name="row_clear_log">로그 지우기</string>
+    <string name="log_empty">로그 없음</string>
+    <string name="toast_log_saved">로그를 저장했습니다</string>
+    <string name="toast_log_save_failed">로그를 저장하지 못했습니다</string>
+    <string name="toast_log_cleared">로그를 지웠습니다</string>
+    <string name="toast_log_clear_failed">로그를 지우지 못했습니다</string>
+
+    <!-- Support & About -->
+    <string name="row_sponsor">후원</string>
+    <string name="about_module_version">모듈 버전</string>
+    <string name="about_system">시스템</string>
+    <string name="about_system_version">시스템 버전</string>
+    <string name="about_device_model">기기 모델</string>
+    <string name="about_project_repo">프로젝트 홈페이지</string>
+    <string name="about_check_updates">업데이트 확인</string>
+    <string name="about_lsposed_repo">LSPosed 저장소</string>
+    <string name="toast_open_link_failed">링크를 열 수 없습니다</string>
+
+    <!-- Confirmation Dialogs -->
+    <string name="dialog_cancel">취소</string>
+    <string name="dialog_confirm">확인</string>
+    <string name="dialog_restart_title">범위 다시 시작</string>
+    <string name="dialog_restart_message">Root 권한으로 시스템 UI와 게임 도우미를 다시 시작해 최신 구성을 적용합니다. 화면이 잠시 깜박입니다. 계속할까요?</string>
+    <string name="dialog_restart_confirm">다시 시작</string>
+    <string name="toast_restart_sent">범위 다시 시작을 요청했습니다</string>
+    <string name="toast_restart_failed">다시 시작하지 못했습니다. Root 권한을 확인하세요</string>
+    <string name="dialog_reset_title">모든 설정을 기본값으로 복원</string>
+    <string name="dialog_reset_message">패널 재질, 바탕색, 불투명도, 모서리, 위치, 아이콘 색상 등 모든 구성을 초기화합니다. 계속할까요?</string>
+    <string name="dialog_reset_confirm">복원</string>
+    <string name="dialog_clear_log_title">진단 로그 지우기</string>
+    <string name="dialog_clear_log_message">기기에 기록된 Hook 진단 로그를 삭제합니다. 계속할까요?</string>
+    <string name="dialog_clear_log_confirm">지우기</string>
+
+    <!-- Liquid Glass page & Launcher -->
+    <string name="liquid_glass_page_title">Liquid Glass</string>
+    <string name="liquid_glass_preview_headline">Apple Park에 오신 것을 환영합니다</string>
+    <string name="liquid_glass_preview_subtitle">캘리포니아주 쿠퍼티노</string>
+    <string name="liquid_glass_preview_body">Apple Park의 디자인과 역사를 알아보고 특별한 자연의 아름다움을 느껴 보세요.</string>
+    <string name="liquid_glass_preview_architecture">건축</string>
+    <string name="liquid_glass_preview_architecture_body">Apple Park는 걷고 둘러보기 위해 만들어졌습니다. 열린 공간이 건물과 주변 풍경을 이어 줍니다.</string>
+    <string name="liquid_glass_preview_pond">연못</string>
+    <string name="liquid_glass_preview_pond_body">나무에 둘러싸여 잔물결이 이는 연못은 캠퍼스에서 가장 고요한 곳입니다.</string>
+    <string name="liquid_glass_preview_rainbow">무지개</string>
+    <string name="liquid_glass_preview_rainbow_body">무지개는 Apple Park에서 가장 상징적인 풍경 중 하나로, 보는 모든 이에게 기쁨을 줍니다.</string>
+    <string name="liquid_glass_preview_search">검색</string>
+    <string name="liquid_glass_tint_caption">‘투명’은 더 맑게 비치고, ‘색조’는 불투명도를 높여 콘텐츠와 컨트롤의 대비를 개선합니다.</string>
+    <string name="liquid_glass_tint_disabled_by_custom">슬라이더를 다시 사용하려면 ‘사용자 지정 매개변수’에서 ‘오버레이 불투명도’를 복원하세요.</string>
+    <string name="liquid_glass_tint_disabled_by_blur">슬라이더를 다시 사용하려면 ‘사용자 지정 매개변수’에서 ‘흐림 반경’을 복원하세요.</string>
+    <string name="liquid_glass_tint_disabled_by_both">슬라이더를 다시 사용하려면 ‘사용자 지정 매개변수’에서 ‘흐림 반경’과 ‘오버레이 불투명도’를 복원하세요.</string>
+    <string name="liquid_glass_mode_clear">더 투명하게</string>
+    <string name="liquid_glass_mode_balanced">기본값</string>
+    <string name="liquid_glass_mode_tinted">색조 더 진하게</string>
+    <string name="liquid_glass_follow_global">전체 설정 따르기</string>
+    <string name="liquid_glass_reset_to_global">전체 설정으로 복원</string>
+    <string name="launcher_liquid_glass_title">홈 화면 리퀴드 글래스</string>
+    <string name="recents_liquid_glass_title">최근 앱</string>
+    <string name="recents_backdrop_title">최근 앱 배경</string>
+    <string name="scope_launcher">홈 화면</string>
+    <string name="cd_back">뒤로</string>
+
+    <!-- Liquid Glass Custom Configuration -->
+    <string name="liquid_glass_custom_title">사용자 지정 매개변수</string>
+    <string name="liquid_glass_custom_section_presets">프리셋</string>
+    <string name="liquid_glass_custom_section_params">광학 매개변수</string>
+    <string name="liquid_glass_custom_style_ios27">iOS 27</string>
+    <string name="liquid_glass_preset_default">기본값</string>
+    <string name="liquid_glass_preset_clear">투명</string>
+    <string name="liquid_glass_preset_frosted">반투명 유리</string>
+    <string name="liquid_glass_preset_crystal">크리스털</string>
+    <string name="liquid_glass_preset_custom">사용자 지정</string>
+    <string name="liquid_glass_custom_saved_hint">사용자 지정 매개변수가 유지되었습니다</string>
+    <string name="liquid_glass_param_blur">흐림 반경</string>
+    <string name="liquid_glass_param_refraction">굴절 강도</string>
+    <string name="liquid_glass_param_bevel">베벨 너비</string>
+    <string name="liquid_glass_param_dispersion">색 분산 강도</string>
+    <string name="liquid_glass_param_saturation">채도</string>
+    <string name="liquid_glass_param_tint_alpha">오버레이 불투명도</string>
+    <string name="liquid_glass_param_rim">가장자리 하이라이트</string>
+    <string name="liquid_glass_param_rim_width">테두리 너비</string>
+    <string name="liquid_glass_param_brightness">밝기 증가</string>
+    <string name="liquid_glass_param_contrast">대비</string>
+    <string name="liquid_glass_param_corner_radius">모서리 크기</string>
+    <string name="liquid_glass_custom_reset">현재 스타일의 사용자 지정 매개변수 초기화</string>
+    <string name="liquid_glass_playground_pick_image">배경 이미지 선택</string>
+    <string name="liquid_glass_playground_reset">초기화</string>
+    <string name="liquid_glass_playground_toggle_panel">매개변수 패널 펼치기/접기</string>
+    <string name="liquid_glass_save_preset">프리셋으로 저장</string>
+    <string name="liquid_glass_save_preset_title">프리셋 저장</string>
+    <string name="liquid_glass_save_preset_placeholder">프리셋 이름 입력</string>
+    <string name="liquid_glass_save_preset_confirm">저장</string>
+    <string name="liquid_glass_delete_preset">프리셋 삭제</string>
+
+    <!-- Headset, ringer and Do Not Disturb (also read from the SystemUI process) -->
+    <string name="headset_mode_off">끔</string>
+    <string name="headset_mode_anc">노이즈 캔슬링</string>
+    <string name="headset_mode_adaptive">적응형</string>
+    <string name="headset_mode_transparency">주변 소리 듣기</string>
+    <string name="headset_mode_unavailable">노이즈 제어 꺼짐</string>
+    <string name="headset_wear_both_hint">양쪽 이어폰을 모두 착용한 뒤 노이즈 제어 모드를 전환하세요</string>
+    <string name="ringer_mode_silent">무음</string>
+    <string name="ringer_mode_vibrate">진동</string>
+    <string name="ringer_mode_ring">벨소리</string>
+    <string name="dnd_enabled">방해 금지 켜짐</string>
+    <string name="cd_tap_to_switch">%1$s, 탭하면 %2$s(으)로 전환</string>
+
+    <!-- Volume icon colors -->
+    <string name="volume_icon_colors_title">볼륨 아이콘 색상</string>
+    <string name="volume_icon_colors_reset">시스템 색상으로 복원</string>
+    <string name="volume_stream_media">미디어</string>
+    <string name="volume_stream_ringer">벨소리</string>
+    <string name="volume_stream_notification">알림</string>
+    <string name="volume_stream_alarm">알람</string>
+    <string name="volume_stream_call">통화</string>
+    <string name="color_system_default">시스템 기본값</string>
+    <string name="cd_color_system_default">시스템 기본 색상</string>
+    <string name="cd_color_selected">선택한 색상</string>
+
+    <!-- Color picker -->
+    <string name="picker_title">색상</string>
+    <string name="picker_sheet_description">색상 선택 창</string>
+    <string name="picker_tab_grid">격자</string>
+    <string name="picker_tab_spectrum">스펙트럼</string>
+    <string name="picker_tab_sliders">슬라이더</string>
+    <string name="picker_opacity">불투명도</string>
+    <string name="picker_red">빨간색</string>
+    <string name="picker_green">초록색</string>
+    <string name="picker_blue">파란색</string>
+    <string name="picker_hex_color">16진수 색상 #</string>
+    <string name="cd_picker_eyedropper">스포이트</string>
+    <string name="cd_picker_close">색상 선택 창 닫기</string>
+    <string name="cd_picker_grid_cell">색상 격자 %1$d-%2$d</string>
+    <string name="cd_picker_spectrum">색상 스펙트럼</string>
+    <string name="cd_picker_hue_increase">색조 증가</string>
+    <string name="cd_picker_hue_decrease">색조 감소</string>
+    <string name="cd_picker_toward_black">검은색 쪽으로 조정</string>
+    <string name="cd_picker_toward_white">흰색 쪽으로 조정</string>
+    <string name="preset_color_added">색상을 추가했습니다. 좌우로 밀어 페이지를 넘기고, 길게 눌러 삭제하세요</string>
+    <string name="preset_color_exists">이미 프리셋에 있는 색상입니다. 길게 누르면 삭제할 수 있습니다</string>
+    <string name="preset_color_deleted">프리셋 색상을 삭제했습니다</string>
+    <string name="cd_preset_color_pager">색상 프리셋, %2$d페이지 중 %1$d페이지. 좌우로 밀어 페이지를 넘기고, 색상을 길게 눌러 삭제</string>
+    <string name="cd_preset_color_page">%2$d페이지 중 %1$d페이지</string>
+    <string name="cd_preset_color_add">현재 색상을 프리셋에 추가</string>
+    <string name="cd_preset_color_delete">프리셋 색상 삭제</string>
+    <string name="cd_preset_color_item">프리셋 색상 %1$d, %2$s</string>
+
+    <!-- Log levels -->
+    <string name="log_level_off">끔</string>
+    <string name="log_level_info">일반</string>
+    <string name="log_level_debug">디버그</string>
+    <string name="log_level_verbose">상세</string>
+
+    <!-- LSPosed scope requests -->
+    <string name="scope_request_confirm_hint">LSPosed 관리자에서 필요한 범위를 확인하세요. 게임 볼륨 바를 숨기려면 게임 도우미도 선택해야 합니다</string>
+    <string name="scope_request_failed">범위 요청에 실패했습니다</string>
+    <string name="scope_request_failed_reason">범위 요청 실패: %1$s</string>
+    <string name="lsposed_open_failed">LSPosed를 열 수 없습니다. 관리자에서 모듈을 켜고 범위를 확인하세요</string>
+
+    <!-- Native ColorOS components -->
+    <string name="native_components_failed">ColorOS 17 기본 구성 요소를 불러올 수 없습니다:\n%1$s</string>
+    <string name="native_component_unavailable">기본 구성 요소를 사용할 수 없음: %1$s</string>
+    <string name="native_use_liquid_glass">리퀴드 글래스 사용</string>
+
+    <!-- Sponsor page -->
+    <string name="sponsor_subtitle">이 모듈이 도움이 되었다면 제작자에게 커피 한 잔을 선물해 주세요</string>
+    <string name="sponsor_wechat_scan">WeChat으로 스캔</string>
+    <string name="cd_sponsor_wechat_qr">WeChat 후원 QR 코드</string>
+</resources>

@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安装与使用说明（README）
+    url: https://github.com/SUlTlUS/ColorGlass#readme
+    about: 反馈前请先确认 LSPosed 作用域与重启要求
+  - name: 适配接口与版本基线
+    url: https://github.com/SUlTlUS/ColorGlass/blob/main/docs/device-adaptation.md
+    about: 查看已验证的 SystemUI / SystemUIPlugin / 桌面 APK 版本基线
+  - name: LSPosed 仓库页面
+    url: https://github.com/Xposed-Modules-Repo/io.github.sultlus.colorglass/releases
+    about: 获取已签名的正式发布版本

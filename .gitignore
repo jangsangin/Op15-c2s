@@ -1,21 +1,34 @@
-# Gradle build output
 .gradle/
-build/
 .kotlin/
-
-# Machine-specific SDK location
+**/build/
+**/build-out/
 local.properties
-
-# Release signing material — must never be committed
-keystore.properties
-
-# IDE
+.codegraph/
 .idea/
 *.iml
+.vscode/
 .DS_Store
-
-# Packaged artifacts
+Thumbs.db
 *.apk
 *.aab
-*.jks
+*.ap_
+*.dex
 *.keystore
+*.jks
+*.log
+*.hprof
+evidence/*.apk
+evidence/*.db*
+evidence/*.jar
+evidence/*Helper.java
+evidence/OplusVolume*.java
+/evidence/*
+!/evidence/earphone-contract.md
+# Tool scratch space; keep evidence and release artifacts out of this directory.
+/.tmp/
+__pycache__/
+*.py[cod]
+tools/*.class
+/nul
+/.playwright-cli/
+/signing.properties

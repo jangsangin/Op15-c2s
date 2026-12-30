@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ColorGlass</string>
+
+    <!-- Bottom tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_home_title">Home</string>
+    <string name="tab_panel">Features</string>
+    <string name="tab_panel_title">Features</string>
+    <string name="volume_panel_title">Volume Panel</string>
+    <string name="tab_shortcuts">Shortcuts</string>
+    <string name="tab_shortcuts_title">Shortcut Buttons</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_settings_title">Settings</string>
+    <string name="action_restart_scope">Restart Scope</string>
+
+    <!-- Sections -->
+    <string name="section_material">Material</string>
+    <string name="section_systemui_liquid_glass">Liquid Glass</string>
+    <string name="section_liquid_glass_switches">Switches</string>
+    <string name="section_liquid_glass_params">Parameter Adjustments</string>
+    <string name="shade_backdrop_page_title">Notifications &amp; Control Center</string>
+    <string name="notification_liquid_glass_title">System Notifications</string>
+    <string name="heads_up_liquid_glass_title">Heads-Up Notifications</string>
+    <string name="test_heads_up_action">Send Test Heads-Up Notification</string>
+    <string name="test_heads_up_notif_channel">Heads-Up Test</string>
+    <string name="test_heads_up_notif_title">Liquid Glass Heads-Up Test</string>
+    <string name="test_heads_up_notif_body">Previewing heads-up Liquid Glass effect. Tap to dismiss.</string>
+    <string name="test_heads_up_permission_denied">Please grant notification permission first</string>
+    <string name="fluid_cloud_liquid_glass_title">Fluid Cloud Expanded</string>
+    <string name="fluid_cloud_top_gradient_title">Fluid Cloud Top Dark Gradient</string>
+    <string name="control_center_liquid_glass_title">Control Center</string>
+    <string name="switch_control_center_top_buttons_glass">Top Header Buttons Glass</string>
+    <string name="switch_control_center_sliders_and_devices_glass">Sliders &amp; Device Cards</string>
+    <string name="switch_control_center_secondary_pages_glass">Secondary Detail &amp; Media Sheets</string>
+    <string name="section_control_center_header">Header Buttons</string>
+    <string name="switch_hide_control_center_edit_button">Hide Top-Right Edit Button</string>
+    <string name="switch_hide_control_center_settings_button">Hide Top-Right Settings Button</string>
+    <string name="section_control_center_sliders">Sliders &amp; Percentage</string>
+    <string name="switch_control_center_brightness_percentage">Show Brightness Percentage</string>
+    <string name="switch_control_center_volume_percentage">Show Volume Percentage</string>
+    <string name="slider_control_center_percentage_opacity">Slider Percentage Opacity · %1$d%%</string>
+    <string name="row_control_center_percentage_color">Slider Percentage Color</string>
+    <string name="slider_control_center_opacity">Slider Opacity · %1$d%%</string>
+    <string name="percentage_color_default_white">Default White</string>
+    <string name="percentage_color_reset">Reset to Default White</string>
+    <string name="lockscreen_liquid_glass_title">Lock Screen</string>
+    <string name="lockscreen_clock_liquid_glass_title">Lock Screen Clock</string>
+    <string name="shade_glass_white_veil_title">Translucent White Veil</string>
+    <string name="glass_corner_radius_title">Corner Radius</string>
+    <string name="glass_corner_radius_value">Corner Radius · %1$d dp</string>
+    <string name="section_glass_ios_effects">iOS-Style Effects</string>
+    <string name="switch_glass_continuous_corners">Continuous Corners</string>
+    <string name="switch_glass_touch_glow">Touch Glow</string>
+    <string name="switch_glass_press_deform">Elastic Press</string>
+    <string name="switch_mochi_glass_engine">Mochi Glass for System UI and Home Screen (Experimental)</string>
+    <string name="slider_mochi_glass_strength">Mochi Glass Strength · %1$d%%</string>
+    <string name="slider_mochi_dark_tint">Dark Mode Window Tint · %1$d%%</string>
+    <string name="switch_mochi_adaptive">Adapt to Background Brightness (Experimental)</string>
+    <string name="switch_mochi_tilt_light">Light Follows Tilt (Experimental)</string>
+    <string name="switch_mochi_materialize">Glass Bends In and Out (Experimental)</string>
+    <string name="shade_overlay_tone_title">Backdrop Overlay Tone</string>
+    <string name="shade_overlay_opacity_title">Backdrop Overlay Opacity</string>
+    <string name="shade_blur_scale_title">Backdrop Blur Strength</string>
+    <string name="shared_shade_backdrop">Shared notification and Control Center backdrop</string>
+    <string name="section_adjustments">Adjustments</string>
+    <string name="section_display">Display</string>
+    <string name="section_game_volume">In-Game Volume</string>
+    <string name="section_shortcuts">Shortcut Buttons</string>
+    <string name="section_headset_modes">Headset Mode Cycle</string>
+    <string name="section_module">Module</string>
+    <string name="section_interface">Interface</string>
+    <string name="section_config">Configuration</string>
+    <string name="section_logs">Diagnostics</string>
+    <string name="section_support">Support</string>
+    <string name="section_about">About</string>
+
+    <!-- Material & Adjustments -->
+    <string name="row_material">Material</string>
+    <string name="row_glass_blur_fps">Sampling Rate</string>
+    <string name="blur_fps_static">Static</string>
+    <string name="blur_fps_30">30 Hz</string>
+    <string name="blur_fps_60">60 Hz</string>
+    <string name="blur_fps_120">120 Hz</string>
+    <string name="row_tone">Base Tint</string>
+    <string name="row_dispersion">Dispersion</string>
+    <string name="row_border_highlight">Edge Highlight</string>
+    <string name="row_radius">Corner Radius</string>
+    <string name="row_length">Slider Length</string>
+    <string name="row_position">Vertical Position</string>
+
+    <string name="tone_off">Off</string>
+    <string name="tone_slider_only">Sliders Only</string>
+    <string name="tone_panel_only">Panel Only</string>
+    <string name="mode_liquid_glass">Liquid Glass</string>
+    <string name="mode_native_material">Native</string>
+    <string name="tone_section_panel">Panel · %1$s</string>
+    <string name="tone_section_slider">Sliders &amp; Buttons · %1$s</string>
+    <string name="row_enable_tint">Enable Tint</string>
+    <string name="slider_opacity">Opacity</string>
+    <string name="slider_light_mode">Light Mode</string>
+    <string name="slider_dark_mode">Dark Mode</string>
+    <string name="slider_panel_radius">Panel Corner Radius</string>
+    <string name="slider_volume_length">Volume Bar Length</string>
+    <string name="slider_portrait_position">Portrait Position</string>
+    <string name="slider_landscape_position">Landscape Position</string>
+    <string name="slider_default">Default</string>
+    <string name="slider_reset">Reset</string>
+
+    <!-- Display switches -->
+    <string name="switch_disable_auto_thin">Disable Auto-Thin Animation</string>
+    <string name="switch_hide_labels">Hide Volume Labels</string>
+    <string name="switch_show_collapsed_volume_percentage">Single Bar Volume Percentage</string>
+    <string name="switch_show_expanded_volume_percentage">Expanded Bar Volume Percentage</string>
+    <string name="slider_volume_percentage_opacity">Volume Percentage Opacity · %1$d%%</string>
+    <string name="row_volume_percentage_color">Volume Percentage Color</string>
+    <string name="switch_hide_multi_app">Hide Auto Multi-App Volume in Games</string>
+    <string name="switch_left_side">Show Volume Bar on Left</string>
+    <string name="switch_block_app_volume">Prevent Apps Overriding Volume Bar</string>
+    <string name="toast_block_app_volume_hint">Enable System Framework (system) in LSPosed and reboot first</string>
+    <string name="row_grant_game_scope">Authorize Game Assistant Scope</string>
+    <string name="detail_grant_game_scope">Required for in-game volume bar styling and hiding automatic multi-app sliders</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_ringer">Ringer Mode</string>
+    <string name="shortcut_dnd">Do Not Disturb</string>
+    <string name="shortcut_headset">Headset Mode</string>
+    <string name="cd_selected">Selected</string>
+    <string name="cd_done">Done</string>
+
+    <!-- Module & Scope -->
+    <string name="row_enable_module">Enable Module</string>
+    <string name="row_lsposed">LSPosed</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_missing_scope">Missing Scope</string>
+    <string name="status_inactive">Inactive</string>
+    <string name="row_scope_details">Scope Status</string>
+    <string name="scope_systemui">SystemUI</string>
+    <string name="scope_system">System</string>
+    <string name="scope_games">Games</string>
+    <string name="scope_disconnected">Manager Disconnected</string>
+    <string name="row_show_launcher_icon">Show Launcher Icon</string>
+
+    <!-- Config backup / reset -->
+    <string name="row_export_config">Export Config</string>
+    <string name="row_import_config">Import Config</string>
+    <string name="row_reset_all">Reset All to Defaults</string>
+    <string name="toast_config_exported">Configuration exported</string>
+    <string name="toast_config_export_failed">Failed to export configuration</string>
+    <string name="toast_config_imported">Configuration imported</string>
+    <string name="toast_config_import_failed">Import failed: invalid config file</string>
+    <string name="toast_config_reset">All settings reset to defaults</string>
+
+    <!-- Logs -->
+    <string name="row_hook_log_level">Hook Log Level</string>
+    <string name="row_export_log">Export Logs</string>
+    <string name="row_clear_log">Clear Logs</string>
+    <string name="log_empty">Empty</string>
+    <string name="toast_log_saved">Logs saved</string>
+    <string name="toast_log_save_failed">Failed to save logs</string>
+    <string name="toast_log_cleared">Logs cleared</string>
+    <string name="toast_log_clear_failed">Failed to clear logs</string>
+
+    <!-- Support & About -->
+    <string name="row_sponsor">Sponsor</string>
+    <string name="about_module_version">Module Version</string>
+    <string name="about_system">System</string>
+    <string name="about_system_version">OS Version</string>
+    <string name="about_device_model">Device Model</string>
+    <string name="about_project_repo">Project Repository</string>
+    <string name="about_check_updates">Check for Updates</string>
+    <string name="about_lsposed_repo">LSPosed Repository</string>
+    <string name="toast_open_link_failed">Unable to open link</string>
+
+    <!-- Confirmation Dialogs -->
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_confirm">OK</string>
+    <string name="dialog_restart_title">Restart Scope</string>
+    <string name="dialog_restart_message">SystemUI and Game Assistant will be restarted via Root to apply changes. Continue?</string>
+    <string name="dialog_restart_confirm">Restart</string>
+    <string name="toast_restart_sent">Scope restart requested</string>
+    <string name="toast_restart_failed">Restart failed. Check Root permission</string>
+    <string name="dialog_reset_title">Reset All Settings</string>
+    <string name="dialog_reset_message">All panel material, tint, opacity, geometry and icon color settings will be restored to defaults. Continue?</string>
+    <string name="dialog_reset_confirm">Reset</string>
+    <string name="dialog_clear_log_title">Clear Diagnostic Logs</string>
+    <string name="dialog_clear_log_message">Delete all locally recorded hook diagnostic logs?</string>
+    <string name="dialog_clear_log_confirm">Clear</string>
+
+    <!-- Liquid Glass page & Launcher -->
+    <string name="liquid_glass_page_title">Liquid Glass</string>
+    <string name="liquid_glass_preview_headline">Welcome to Apple Park</string>
+    <string name="liquid_glass_preview_subtitle">Cupertino, California</string>
+    <string name="liquid_glass_preview_body">Explore the design and history of Apple Park, and take in its unique natural beauty.</string>
+    <string name="liquid_glass_preview_architecture">Architecture</string>
+    <string name="liquid_glass_preview_architecture_body">Apple Park was designed for walking and exploring. Its open spaces connect the buildings to the landscape around them.</string>
+    <string name="liquid_glass_preview_pond">The Pond</string>
+    <string name="liquid_glass_preview_pond_body">Surrounded by trees, with water lapping at the shore, the pond is one of the quietest corners of the park.</string>
+    <string name="liquid_glass_preview_rainbow">The Rainbow</string>
+    <string name="liquid_glass_preview_rainbow_body">The rainbow is one of the most recognizable sights at Apple Park. It brings joy to everyone who sees it.</string>
+    <string name="liquid_glass_preview_search">Search</string>
+    <string name="liquid_glass_tint_caption">Clear is more transparent, while Tinted increases opacity to improve contrast for content and controls.</string>
+    <string name="liquid_glass_tint_disabled_by_custom">To link this slider again, reset Tint Opacity in Custom Parameters.</string>
+    <string name="liquid_glass_tint_disabled_by_blur">To link this slider again, reset Blur Radius in Custom Parameters.</string>
+    <string name="liquid_glass_tint_disabled_by_both">To link this slider again, reset Blur Radius and Tint Opacity in Custom Parameters.</string>
+    <string name="liquid_glass_mode_clear">More Transparent</string>
+    <string name="liquid_glass_mode_balanced">Default</string>
+    <string name="liquid_glass_mode_tinted">More Tinted</string>
+    <string name="liquid_glass_follow_global">Follow Global</string>
+    <string name="liquid_glass_reset_to_global">Reset to Global</string>
+    <string name="launcher_liquid_glass_title">Launcher Liquid Glass</string>
+    <string name="recents_liquid_glass_title">Recents</string>
+    <string name="recents_backdrop_title">Recents backdrop</string>
+    <string name="scope_launcher">Launcher</string>
+    <string name="cd_back">Back</string>
+
+    <!-- Liquid Glass Custom Configuration -->
+    <string name="liquid_glass_custom_title">Custom Parameters</string>
+    <string name="liquid_glass_custom_section_presets">Presets</string>
+    <string name="liquid_glass_custom_section_params">Optical Parameters</string>
+    <string name="liquid_glass_custom_style_ios27">iOS 27</string>
+    <string name="liquid_glass_preset_default">Default</string>
+    <string name="liquid_glass_preset_clear">Clear</string>
+    <string name="liquid_glass_preset_frosted">Frosted</string>
+    <string name="liquid_glass_preset_crystal">Crystal</string>
+    <string name="liquid_glass_preset_custom">Custom</string>
+    <string name="liquid_glass_custom_saved_hint">Saved custom parameters preserved</string>
+    <string name="liquid_glass_param_blur">Blur Radius</string>
+    <string name="liquid_glass_param_refraction">Refraction</string>
+    <string name="liquid_glass_param_bevel">Bevel Width</string>
+    <string name="liquid_glass_param_dispersion">Dispersion</string>
+    <string name="liquid_glass_param_saturation">Saturation</string>
+    <string name="liquid_glass_param_tint_alpha">Tint Opacity</string>
+    <string name="liquid_glass_param_rim">Rim Highlight</string>
+    <string name="liquid_glass_param_rim_width">Rim Width</string>
+    <string name="liquid_glass_param_brightness">Brightness Gain</string>
+    <string name="liquid_glass_param_contrast">Contrast</string>
+    <string name="liquid_glass_param_corner_radius">Corner radius</string>
+    <string name="liquid_glass_custom_reset">Reset Custom Parameters for Style</string>
+    <string name="liquid_glass_playground_pick_image">Pick an image</string>
+    <string name="liquid_glass_playground_reset">Reset</string>
+    <string name="liquid_glass_playground_toggle_panel">Toggle parameter panel</string>
+    <string name="liquid_glass_save_preset">Save as Preset</string>
+    <string name="liquid_glass_save_preset_title">Save Preset</string>
+    <string name="liquid_glass_save_preset_placeholder">Enter preset name</string>
+    <string name="liquid_glass_save_preset_confirm">Save</string>
+    <string name="liquid_glass_delete_preset">Delete Preset</string>
+
+    <!-- Headset, ringer and Do Not Disturb (also read from the SystemUI process) -->
+    <string name="headset_mode_off">Off</string>
+    <string name="headset_mode_anc">Noise Cancellation</string>
+    <string name="headset_mode_adaptive">Adaptive</string>
+    <string name="headset_mode_transparency">Transparency</string>
+    <string name="headset_mode_unavailable">Noise Control Off</string>
+    <string name="headset_wear_both_hint">Wear both earbuds to switch noise control modes</string>
+    <string name="ringer_mode_silent">Silent</string>
+    <string name="ringer_mode_vibrate">Vibrate</string>
+    <string name="ringer_mode_ring">Ring</string>
+    <string name="dnd_enabled">Do Not Disturb On</string>
+    <string name="cd_tap_to_switch">%1$s, tap to switch to %2$s</string>
+
+    <!-- Volume icon colors -->
+    <string name="volume_icon_colors_title">Volume Icon Colors</string>
+    <string name="volume_icon_colors_reset">Restore System Colors</string>
+    <string name="volume_stream_media">Media</string>
+    <string name="volume_stream_ringer">Ringtone</string>
+    <string name="volume_stream_notification">Notification</string>
+    <string name="volume_stream_alarm">Alarm</string>
+    <string name="volume_stream_call">Call</string>
+    <string name="color_system_default">System Default</string>
+    <string name="cd_color_system_default">System default color</string>
+    <string name="cd_color_selected">Selected color</string>
+
+    <!-- Color picker -->
+    <string name="picker_title">Colors</string>
+    <string name="picker_sheet_description">Color picker sheet</string>
+    <string name="picker_tab_grid">Grid</string>
+    <string name="picker_tab_spectrum">Spectrum</string>
+    <string name="picker_tab_sliders">Sliders</string>
+    <string name="picker_opacity">Opacity</string>
+    <string name="picker_red">Red</string>
+    <string name="picker_green">Green</string>
+    <string name="picker_blue">Blue</string>
+    <string name="picker_hex_color">Hex Color #</string>
+    <string name="cd_picker_eyedropper">Eyedropper</string>
+    <string name="cd_picker_close">Close color picker</string>
+    <string name="cd_picker_grid_cell">Color grid %1$d-%2$d</string>
+    <string name="cd_picker_spectrum">Color spectrum</string>
+    <string name="cd_picker_hue_increase">Increase hue</string>
+    <string name="cd_picker_hue_decrease">Decrease hue</string>
+    <string name="cd_picker_toward_black">Shift toward black</string>
+    <string name="cd_picker_toward_white">Shift toward white</string>
+    <string name="preset_color_added">Color added. Swipe to change pages, long-press to delete</string>
+    <string name="preset_color_exists">Already in presets. Long-press a swatch to delete it</string>
+    <string name="preset_color_deleted">Preset color deleted</string>
+    <string name="cd_preset_color_pager">Color presets, page %1$d of %2$d. Swipe to change pages, long-press a swatch to delete</string>
+    <string name="cd_preset_color_page">Page %1$d of %2$d</string>
+    <string name="cd_preset_color_add">Add current color to presets</string>
+    <string name="cd_preset_color_delete">Delete preset color</string>
+    <string name="cd_preset_color_item">Preset color %1$d, %2$s</string>
+
+    <!-- Log levels -->
+    <string name="log_level_off">Off</string>
+    <string name="log_level_info">Normal</string>
+    <string name="log_level_debug">Debug</string>
+    <string name="log_level_verbose">Verbose</string>
+
+    <!-- LSPosed scope requests -->
+    <string name="scope_request_confirm_hint">Confirm the required scopes in LSPosed Manager. Hiding the in-game volume bar also requires Game Assistant</string>
+    <string name="scope_request_failed">Scope request failed</string>
+    <string name="scope_request_failed_reason">Scope request failed: %1$s</string>
+    <string name="lsposed_open_failed">Unable to open LSPosed. Enable the module and confirm its scopes in the manager</string>
+
+    <!-- Native ColorOS components -->
+    <string name="native_components_failed">Unable to load the native ColorOS 17 components:\n%1$s</string>
+    <string name="native_component_unavailable">Native component unavailable: %1$s</string>
+    <string name="native_use_liquid_glass">Use Liquid Glass</string>
+
+    <!-- Sponsor page -->
+    <string name="sponsor_subtitle">If this module helps you, feel free to buy the author a coffee</string>
+    <string name="sponsor_wechat_scan">Scan with WeChat</string>
+    <string name="cd_sponsor_wechat_qr">WeChat reward QR code</string>
+</resources>

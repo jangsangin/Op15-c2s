@@ -1,0 +1,63 @@
+name: 机型 / 系统版本适配反馈
+description: 新 ROM 更新或未适配系统版本导致契约探测失败、Hook 失效时提交
+title: "[适配]: "
+labels: ["enhancement", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ColorGlass 按反射契约与目标 APK 版本号适配（详见 [docs/device-adaptation.md](https://github.com/SUlTlUS/ColorGlass/blob/main/docs/device-adaptation.md)）。请附带 **APK 版本号**与包含 `source=contract-scan` 的日志，方便快速补充适配。
+
+  - type: input
+    id: app_version
+    attributes:
+      label: ColorGlass 版本
+      placeholder: 例如：3.0.3 (92)
+    validations:
+      required: true
+
+  - type: input
+    id: device_rom
+    attributes:
+      label: 设备型号与系统完整版本号
+      placeholder: 例如：OnePlus / OPPO 某机型，ColorOS 17.x.x (XXX_17.x.x.xxx)
+    validations:
+      required: true
+
+  - type: textarea
+    id: apk_versions
+    attributes:
+      label: 目标系统 APK 版本信息
+      description: 填写失效功能对应的包名、versionName 与 versionCode
+      placeholder: |
+        - com.android.systemui: versionName=..., versionCode=...
+        - com.oplus.systemui.plugins: versionName=..., versionCode=...
+        - com.android.launcher: versionName=..., versionCode=...
+        - 游戏助手（如有）: versionName=..., versionCode=...
+    validations:
+      required: true
+
+  - type: textarea
+    id: affected_features
+    attributes:
+      label: 未生效或异常的功能
+      placeholder: 例如：音量面板未生效 / 控制中心玻璃失效 / 流体云或桌面模糊未命中
+    validations:
+      required: true
+
+  - type: textarea
+    id: scan_logs
+    attributes:
+      label: 契约探测日志
+      description: 将「Hook 日志级别」调至 Debug 后重启作用域并复现，再点击「导出日志」粘贴至此（重点保留含 `source=contract-scan` 的行）。
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图或补充说明（选填）
+      description: 可拖拽上传截图，或说明是否可协助提供对应系统 APK 供静态分析（请勿直接上传受限私密文件）。
+    validations:
+      required: false

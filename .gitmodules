@@ -1,0 +1,3 @@
+[submodule "third_party/LiquidGlassUI"]
+	path = LiquidGlassUI
+	url = https://github.com/SUlTlUS/LiquidGlassUI.git

@@ -1,5 +1,325 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">핸들 길게 누르기 서클투서치</string>
-    <string name="module_description">제스처바(핸들)를 길게 누르면 서클투서치만 실행합니다. 제미나이/OEM 식별은 실행하지 않습니다.</string>
+    <string name="app_name">ColorGlass</string>
+
+    <!-- Bottom tabs -->
+    <string name="tab_home">主页</string>
+    <string name="tab_home_title">主页</string>
+    <string name="tab_panel">功能</string>
+    <string name="tab_panel_title">功能</string>
+    <string name="volume_panel_title">音量面板</string>
+    <string name="tab_shortcuts">快捷</string>
+    <string name="tab_shortcuts_title">快捷按钮</string>
+    <string name="tab_settings">设置</string>
+    <string name="tab_settings_title">设置</string>
+    <string name="action_restart_scope">重启作用域</string>
+
+    <!-- Sections -->
+    <string name="section_material">材质</string>
+    <string name="section_systemui_liquid_glass">液态玻璃</string>
+    <string name="section_liquid_glass_switches">开关</string>
+    <string name="section_liquid_glass_params">参数调整</string>
+    <string name="shade_backdrop_page_title">通知和控制中心</string>
+    <string name="notification_liquid_glass_title">系统通知</string>
+    <string name="heads_up_liquid_glass_title">顶部弹出通知</string>
+    <string name="test_heads_up_action">发送测试横幅通知</string>
+    <string name="test_heads_up_notif_channel">横幅通知测试</string>
+    <string name="test_heads_up_notif_title">液态玻璃横幅通知测试</string>
+    <string name="test_heads_up_notif_body">用于预览顶部弹出通知的液态玻璃效果，点击可清除</string>
+    <string name="test_heads_up_permission_denied">请先授予通知权限后再发送测试横幅通知</string>
+    <string name="fluid_cloud_liquid_glass_title">流体云展开</string>
+    <string name="fluid_cloud_top_gradient_title">流体云顶部黑色渐变</string>
+    <string name="control_center_liquid_glass_title">控制中心</string>
+    <string name="switch_control_center_top_buttons_glass">顶部按钮玻璃效果</string>
+    <string name="switch_control_center_sliders_and_devices_glass">亮度条、音量条与设备卡片</string>
+    <string name="switch_control_center_secondary_pages_glass">二级页面（详情与媒体面板）</string>
+    <string name="section_control_center_header">顶部按钮</string>
+    <string name="switch_hide_control_center_edit_button">隐藏右上角编辑按钮</string>
+    <string name="switch_hide_control_center_settings_button">隐藏右上角设置按钮</string>
+    <string name="section_control_center_sliders">滑块与百分比</string>
+    <string name="switch_control_center_brightness_percentage">亮度条显示百分比</string>
+    <string name="switch_control_center_volume_percentage">音量条显示百分比</string>
+    <string name="slider_control_center_percentage_opacity">滑块百分比透明度 · %1$d%%</string>
+    <string name="row_control_center_percentage_color">滑动条百分比颜色</string>
+    <string name="slider_control_center_opacity">滑动条透明度 · %1$d%%</string>
+    <string name="percentage_color_default_white">默认白色</string>
+    <string name="percentage_color_reset">还原默认白色</string>
+    <string name="lockscreen_liquid_glass_title">锁屏界面</string>
+    <string name="lockscreen_clock_liquid_glass_title">锁屏时钟</string>
+    <string name="shade_glass_white_veil_title">玻璃透明白底</string>
+    <string name="glass_corner_radius_title">统一圆角半径</string>
+    <string name="glass_corner_radius_value">统一圆角半径 · %1$d dp</string>
+    <string name="section_glass_ios_effects">iOS 风格效果</string>
+    <string name="switch_glass_continuous_corners">连续曲率圆角</string>
+    <string name="switch_glass_touch_glow">触摸点光晕</string>
+    <string name="switch_glass_press_deform">按压弹性形变</string>
+    <string name="switch_mochi_glass_engine">系统界面与桌面使用 mochi 玻璃（实验）</string>
+    <string name="slider_mochi_glass_strength">mochi 玻璃效果强度 · %1$d%%</string>
+    <string name="slider_mochi_dark_tint">深色模式玻璃贴膜浓度 · %1$d%%</string>
+    <string name="switch_mochi_adaptive">随背景亮度自动调节（实验）</string>
+    <string name="switch_mochi_tilt_light">高光随倾斜移动（实验）</string>
+    <string name="switch_mochi_materialize">玻璃弯曲显现（实验）</string>
+    <string name="shade_overlay_tone_title">背景叠加色深浅</string>
+    <string name="shade_overlay_opacity_title">背景叠加色透明度</string>
+    <string name="shade_blur_scale_title">背景模糊程度</string>
+    <string name="shared_shade_backdrop">通知和控制中心共用背景</string>
+    <string name="section_adjustments">调节参数</string>
+    <string name="section_display">显示</string>
+    <string name="section_game_volume">游戏内音量条</string>
+    <string name="section_shortcuts">快捷按钮</string>
+    <string name="section_headset_modes">耳机模式切换</string>
+    <string name="section_module">模块</string>
+    <string name="section_interface">界面</string>
+    <string name="section_config">配置</string>
+    <string name="section_logs">日志</string>
+    <string name="section_support">支持</string>
+    <string name="section_about">关于</string>
+
+    <!-- Material & Adjustments -->
+    <string name="row_material">材质</string>
+    <string name="row_glass_blur_fps">采样帧率</string>
+    <string name="blur_fps_static">静态</string>
+    <string name="blur_fps_30">30 Hz</string>
+    <string name="blur_fps_60">60 Hz</string>
+    <string name="blur_fps_120">120 Hz</string>
+    <string name="row_tone">底色</string>
+    <string name="row_dispersion">色散</string>
+    <string name="row_border_highlight">流光轮廓</string>
+    <string name="row_radius">圆角</string>
+    <string name="row_length">长度</string>
+    <string name="row_position">垂直位置</string>
+
+    <string name="tone_off">已关闭</string>
+    <string name="tone_slider_only">仅音量条</string>
+    <string name="tone_panel_only">仅面板</string>
+    <string name="mode_liquid_glass">液态玻璃</string>
+    <string name="mode_native_material">原生材质</string>
+    <string name="tone_section_panel">面板 · %1$s</string>
+    <string name="tone_section_slider">音量条与快捷按钮 · %1$s</string>
+    <string name="row_enable_tint">启用底色</string>
+    <string name="slider_opacity">透明度</string>
+    <string name="slider_light_mode">浅色模式</string>
+    <string name="slider_dark_mode">深色模式</string>
+    <string name="slider_panel_radius">面板圆角</string>
+    <string name="slider_volume_length">音量条长度</string>
+    <string name="slider_portrait_position">竖屏垂直位置</string>
+    <string name="slider_landscape_position">横屏垂直位置</string>
+    <string name="slider_default">默认</string>
+    <string name="slider_reset">还原</string>
+
+    <!-- Display switches -->
+    <string name="switch_disable_auto_thin">禁用音量条粗细效果</string>
+    <string name="switch_hide_labels">隐藏音量名称</string>
+    <string name="switch_show_collapsed_volume_percentage">单条音量条显示百分比</string>
+    <string name="switch_show_expanded_volume_percentage">展开音量条显示百分比</string>
+    <string name="slider_volume_percentage_opacity">音量百分比透明度 · %1$d%%</string>
+    <string name="row_volume_percentage_color">音量条百分比颜色</string>
+    <string name="switch_hide_multi_app">关闭游戏时的自动多应用音量条</string>
+    <string name="switch_left_side">音量条显示在左侧</string>
+    <string name="switch_block_app_volume">禁止应用覆盖系统音量条</string>
+    <string name="toast_block_app_volume_hint">首次使用请在 LSPosed 勾选系统框架（system）并重启手机</string>
+    <string name="row_grant_game_scope">授权游戏助手作用域</string>
+    <string name="detail_grant_game_scope">授权后，游戏内音量条才能使用模块效果，并支持隐藏自动多应用音量条</string>
+
+    <!-- Shortcuts -->
+    <string name="shortcut_ringer">响铃模式</string>
+    <string name="shortcut_dnd">勿扰</string>
+    <string name="shortcut_headset">耳机模式</string>
+    <string name="cd_selected">已选择</string>
+    <string name="cd_done">完成</string>
+
+    <!-- Module & Scope -->
+    <string name="row_enable_module">启用模块</string>
+    <string name="row_lsposed">LSPosed</string>
+    <string name="status_ready">已就绪</string>
+    <string name="status_connecting">连接中…</string>
+    <string name="status_disconnected">未连接</string>
+    <string name="status_missing_scope">缺少作用域</string>
+    <string name="status_inactive">未激活</string>
+    <string name="row_scope_details">作用域状态</string>
+    <string name="scope_systemui">系统界面</string>
+    <string name="scope_system">系统框架</string>
+    <string name="scope_games">游戏助手</string>
+    <string name="scope_disconnected">未连接管理器</string>
+    <string name="row_show_launcher_icon">显示桌面图标</string>
+
+    <!-- Config backup / reset -->
+    <string name="row_export_config">导出配置</string>
+    <string name="row_import_config">导入配置</string>
+    <string name="row_reset_all">恢复全部默认设置</string>
+    <string name="toast_config_exported">配置已导出</string>
+    <string name="toast_config_export_failed">配置导出失败</string>
+    <string name="toast_config_imported">配置已导入</string>
+    <string name="toast_config_import_failed">配置导入失败：文件格式无效</string>
+    <string name="toast_config_reset">已恢复默认设置</string>
+
+    <!-- Logs -->
+    <string name="row_hook_log_level">Hook 日志级别</string>
+    <string name="row_export_log">导出日志</string>
+    <string name="row_clear_log">清空日志</string>
+    <string name="log_empty">无日志</string>
+    <string name="toast_log_saved">日志已保存</string>
+    <string name="toast_log_save_failed">日志保存失败</string>
+    <string name="toast_log_cleared">日志已清空</string>
+    <string name="toast_log_clear_failed">清空日志失败</string>
+
+    <!-- Support & About -->
+    <string name="row_sponsor">赞助</string>
+    <string name="about_module_version">模块版本</string>
+    <string name="about_system">系统</string>
+    <string name="about_system_version">系统版本</string>
+    <string name="about_device_model">设备型号</string>
+    <string name="about_project_repo">项目主页</string>
+    <string name="about_check_updates">检查更新</string>
+    <string name="about_lsposed_repo">LSPosed 仓库</string>
+    <string name="toast_open_link_failed">无法打开链接</string>
+
+    <!-- Confirmation Dialogs -->
+    <string name="dialog_cancel">取消</string>
+    <string name="dialog_confirm">确定</string>
+    <string name="dialog_restart_title">重启作用域</string>
+    <string name="dialog_restart_message">将通过 Root 重启系统界面与游戏助手以应用最新配置，屏幕会短暂闪烁，是否继续？</string>
+    <string name="dialog_restart_confirm">重启</string>
+    <string name="toast_restart_sent">已请求重启作用域</string>
+    <string name="toast_restart_failed">重启失败，请检查 Root 授权</string>
+    <string name="dialog_reset_title">恢复全部默认设置</string>
+    <string name="dialog_reset_message">将重置面板材质、底色、透明度、圆角、位置与图标颜色等所有配置，是否继续？</string>
+    <string name="dialog_reset_confirm">恢复默认</string>
+    <string name="dialog_clear_log_title">清空诊断日志</string>
+    <string name="dialog_clear_log_message">将删除已记录的本地 Hook 诊断日志，是否继续？</string>
+    <string name="dialog_clear_log_confirm">清空</string>
+
+    <!-- Liquid Glass page & Launcher -->
+    <string name="liquid_glass_page_title">Liquid Glass</string>
+    <string name="liquid_glass_preview_headline">欢迎来到 Apple Park</string>
+    <string name="liquid_glass_preview_subtitle">加利福尼亚，库比蒂诺</string>
+    <string name="liquid_glass_preview_body">了解 Apple Park 的设计与历史，领略其独特的自然之美。</string>
+    <string name="liquid_glass_preview_architecture">建筑</string>
+    <string name="liquid_glass_preview_architecture_body">Apple Park 专为漫步与探索而建。创新的设计元素彰显了开放性及其与自然的联结。</string>
+    <string name="liquid_glass_preview_pond">池塘</string>
+    <string name="liquid_glass_preview_pond_body">这里树木环绕，水波拍岸，是园区最宁静的一隅。</string>
+    <string name="liquid_glass_preview_rainbow">彩虹</string>
+    <string name="liquid_glass_preview_rainbow_body">彩虹是 Apple Park 最具标志性的景观之一，每个看到的人都心怀喜悦。</string>
+    <string name="liquid_glass_preview_search">搜索</string>
+    <string name="liquid_glass_tint_caption">“透明”更通透，“色调”可增加不透明度，提升内容和控制项的对比度。</string>
+    <string name="liquid_glass_tint_disabled_by_custom">在“自定义参数”中还原“叠加不透明度”即可重新启用滑块。</string>
+    <string name="liquid_glass_tint_disabled_by_blur">在“自定义参数”中还原“模糊半径”即可重新启用滑块。</string>
+    <string name="liquid_glass_tint_disabled_by_both">在“自定义参数”中还原“模糊半径”和“叠加不透明度”即可重新启用滑块。</string>
+    <string name="liquid_glass_mode_clear">更透明</string>
+    <string name="liquid_glass_mode_balanced">默认</string>
+    <string name="liquid_glass_mode_tinted">色调更深</string>
+    <string name="liquid_glass_follow_global">跟随全局</string>
+    <string name="liquid_glass_reset_to_global">恢复跟随全局</string>
+    <string name="launcher_liquid_glass_title">桌面液态玻璃</string>
+    <string name="recents_liquid_glass_title">后台管理</string>
+    <string name="recents_backdrop_title">后台管理背景</string>
+    <string name="scope_launcher">桌面</string>
+    <string name="cd_back">返回</string>
+
+    <!-- Liquid Glass Custom Configuration -->
+    <string name="liquid_glass_custom_title">自定义参数</string>
+    <string name="liquid_glass_custom_section_presets">预设</string>
+    <string name="liquid_glass_custom_section_params">光学参数</string>
+    <string name="liquid_glass_custom_style_ios27">iOS 27</string>
+    <string name="liquid_glass_preset_default">默认</string>
+    <string name="liquid_glass_preset_clear">清透</string>
+    <string name="liquid_glass_preset_frosted">磨砂</string>
+    <string name="liquid_glass_preset_crystal">水晶</string>
+    <string name="liquid_glass_preset_custom">自定义</string>
+    <string name="liquid_glass_custom_saved_hint">已保留自定义参数</string>
+    <string name="liquid_glass_param_blur">模糊半径</string>
+    <string name="liquid_glass_param_refraction">折射强度</string>
+    <string name="liquid_glass_param_bevel">斜面宽度</string>
+    <string name="liquid_glass_param_dispersion">色散强度</string>
+    <string name="liquid_glass_param_saturation">饱和度</string>
+    <string name="liquid_glass_param_tint_alpha">叠加不透明度</string>
+    <string name="liquid_glass_param_rim">边缘高光</string>
+    <string name="liquid_glass_param_rim_width">描边宽度</string>
+    <string name="liquid_glass_param_brightness">亮度增益</string>
+    <string name="liquid_glass_param_contrast">对比度</string>
+    <string name="liquid_glass_param_corner_radius">圆角大小</string>
+    <string name="liquid_glass_custom_reset">重置当前风格自定义参数</string>
+    <string name="liquid_glass_playground_pick_image">选择背景图</string>
+    <string name="liquid_glass_playground_reset">重置</string>
+    <string name="liquid_glass_playground_toggle_panel">展开或收起参数面板</string>
+    <string name="liquid_glass_save_preset">保存为预设</string>
+    <string name="liquid_glass_save_preset_title">保存预设</string>
+    <string name="liquid_glass_save_preset_placeholder">输入预设名称</string>
+    <string name="liquid_glass_save_preset_confirm">保存</string>
+    <string name="liquid_glass_delete_preset">删除预设</string>
+
+    <!-- Headset, ringer and Do Not Disturb (also read from the SystemUI process) -->
+    <string name="headset_mode_off">关闭</string>
+    <string name="headset_mode_anc">降噪</string>
+    <string name="headset_mode_adaptive">自适应</string>
+    <string name="headset_mode_transparency">通透</string>
+    <string name="headset_mode_unavailable">降噪关闭</string>
+    <string name="headset_wear_both_hint">请佩戴双耳后切换降噪模式</string>
+    <string name="ringer_mode_silent">静音</string>
+    <string name="ringer_mode_vibrate">振动</string>
+    <string name="ringer_mode_ring">响铃</string>
+    <string name="dnd_enabled">勿扰已开启</string>
+    <string name="cd_tap_to_switch">%1$s，点按切换为%2$s</string>
+
+    <!-- Volume icon colors -->
+    <string name="volume_icon_colors_title">音量图标颜色</string>
+    <string name="volume_icon_colors_reset">还原系统颜色</string>
+    <string name="volume_stream_media">媒体</string>
+    <string name="volume_stream_ringer">铃声</string>
+    <string name="volume_stream_notification">通知</string>
+    <string name="volume_stream_alarm">闹钟</string>
+    <string name="volume_stream_call">通话</string>
+    <string name="color_system_default">系统默认</string>
+    <string name="cd_color_system_default">系统默认颜色</string>
+    <string name="cd_color_selected">已选颜色</string>
+
+    <!-- Color picker -->
+    <string name="picker_title">颜色</string>
+    <string name="picker_sheet_description">颜色选择器弹窗</string>
+    <string name="picker_tab_grid">网格</string>
+    <string name="picker_tab_spectrum">光谱</string>
+    <string name="picker_tab_sliders">滑块</string>
+    <string name="picker_opacity">不透明度</string>
+    <string name="picker_red">红色</string>
+    <string name="picker_green">绿色</string>
+    <string name="picker_blue">蓝色</string>
+    <string name="picker_hex_color">十六进制颜色 #</string>
+    <string name="cd_picker_eyedropper">取色器</string>
+    <string name="cd_picker_close">关闭颜色选择器</string>
+    <string name="cd_picker_grid_cell">颜色网格 %1$d-%2$d</string>
+    <string name="cd_picker_spectrum">颜色光谱</string>
+    <string name="cd_picker_hue_increase">色相增加</string>
+    <string name="cd_picker_hue_decrease">色相减少</string>
+    <string name="cd_picker_toward_black">向黑色调整</string>
+    <string name="cd_picker_toward_white">向白色调整</string>
+    <string name="preset_color_added">已添加颜色，左右滑动翻页，长按删除</string>
+    <string name="preset_color_exists">颜色已在预设中，长按色点可删除</string>
+    <string name="preset_color_deleted">已删除预设颜色</string>
+    <string name="cd_preset_color_pager">颜色预设，第 %1$d 页，共 %2$d 页；左右滑动翻页，长按色点删除</string>
+    <string name="cd_preset_color_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="cd_preset_color_add">添加当前颜色到预设</string>
+    <string name="cd_preset_color_delete">删除预设颜色</string>
+    <string name="cd_preset_color_item">预设颜色 %1$d，%2$s</string>
+
+    <!-- Log levels -->
+    <string name="log_level_off">关闭</string>
+    <string name="log_level_info">普通</string>
+    <string name="log_level_debug">调试</string>
+    <string name="log_level_verbose">详细</string>
+
+    <!-- LSPosed scope requests -->
+    <string name="scope_request_confirm_hint">请在 LSPosed 管理器中确认所需作用域；隐藏游戏音量条还需勾选游戏助手</string>
+    <string name="scope_request_failed">作用域请求失败</string>
+    <string name="scope_request_failed_reason">作用域请求失败：%1$s</string>
+    <string name="lsposed_open_failed">无法打开 LSPosed，请在管理器中启用模块并确认作用域</string>
+
+    <!-- Native ColorOS components -->
+    <string name="native_components_failed">无法调用 ColorOS 17 原组件：\n%1$s</string>
+    <string name="native_component_unavailable">原组件不可用：%1$s</string>
+    <string name="native_use_liquid_glass">使用液态玻璃</string>
+
+    <!-- Sponsor page -->
+    <string name="sponsor_subtitle">如果这个模块对你有帮助，欢迎请作者喝杯咖啡</string>
+    <string name="sponsor_wechat_scan">微信扫一扫</string>
+    <string name="cd_sponsor_wechat_qr">微信赞赏码</string>
 </resources>
