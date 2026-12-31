@@ -379,12 +379,17 @@ internal object GlassLightField {
         fraction(view)?.let { fadeFill(canvas, edgePixel(it * max(track.width(), track.height()))) }
     }
 
-    /**
-     * Whether [host] belongs to a slider that lies over the home screen instead of the shade. The large slider
-     * grows out of the small one with the same size at first, but the shade stays behind it.
-     */
-    fun isCopy(host: View): Boolean = copies.isNotEmpty() && !NativeSystemUiGlass.isShadeMostlyShown() &&
+    /** Whether [host] belongs to a slider that SystemUI lays over the home screen while the shade goes away. */
+    fun isCopy(host: View): Boolean = copies.isNotEmpty() &&
         (host in copies || copies.keys.any { isInside(it, host) || isInside(host, it) })
+
+    /** The home screen is much brighter than the shade, so light over it is weaker. Changes along with the shade. */
+    private fun overHome(host: View, inShade: Float, overHome: Float): Float =
+        if (isCopy(host)) overHome + (inShade - overHome) * NativeSystemUiGlass.shadeAmount() else inShade
+
+    /** The large slider also takes over from a small one, but it stays in the shade. */
+    private fun isLargeSlider(view: View): Boolean =
+        generateSequence(view.parent) { it.parent }.take(8).any { it.javaClass.simpleName.contains("Detail") }
 
     /** Bright at the edge and more and more translucent toward the start, as if the edge gave off the light. */
     private fun fadeFill(canvas: Canvas, at: Float) {
@@ -482,13 +487,13 @@ internal object GlassLightField {
         val old = sliderView?.get()
         // A copy of the same size carries on with the same specks. In a larger one they would be out of place.
         val same = old != null && abs(old.width - next.width) <= old.width / 8 && abs(old.height - next.height) <= old.height / 8
-        note("Light spread moves to ${next.javaClass.name} ${next.width}x${next.height}, same=$same")
         pressed = WeakReference(next)
         slider = WeakReference(next)
         sliderView = WeakReference(next)
         lastDrawn = SystemClock.uptimeMillis()
         fades = bars[next] == true
-        if (same && present.none { it.get() === next }) copies[next] = true
+        if (same && present.none { it.get() === next } && !isLargeSlider(next)) copies[next] = true
+        note("Light spread moves to ${next.javaClass.name} ${next.width}x${next.height}, same=$same copy=${next in copies}")
         near.add(WeakReference(next))
         if (!same) {
             specks.clear()
@@ -516,7 +521,7 @@ internal object GlassLightField {
         // A strong wash over a slider would drown its specks.
         val face = when {
             !own -> 0.42f
-            slider != null -> if (isCopy(host)) 0.06f else 0.16f
+            slider != null -> overHome(host, 0.16f, 0.06f)
             dimmed -> 0.22f
             else -> 0.5f
         }
@@ -563,7 +568,7 @@ internal object GlassLightField {
         if (strength > 0.003f) {
             // Strong light on a fill that is already white saturates into a band with a hard end.
             if (gridSlider) drawEdgeGlow(canvas, at, -34f * density, 0.55f * strength, flat)
-            drawEdgeGlow(canvas, at, 24f * density, (if (isCopy(view)) 0.16f else 0.28f) * strength, flat)
+            drawEdgeGlow(canvas, at, 24f * density, overHome(view, 0.28f, 0.16f) * strength, flat)
         }
         for (speck in specks.specks) {
             val along = speck.along * density
