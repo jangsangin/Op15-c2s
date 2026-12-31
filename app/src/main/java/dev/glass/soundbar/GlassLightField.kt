@@ -12,6 +12,7 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.View
@@ -72,6 +73,8 @@ internal object GlassLightField {
      * goes away under them, so their glass has to use its own blur.
      */
     private val copies = WeakHashMap<View, Boolean>()
+    /** When the slider that carries the light last drew itself. */
+    private var lastDrawn = 0L
     /** How many glass surfaces a stock slider drew last time: its track, and usually its fill apart from it. */
     private val barSurfaces = WeakHashMap<View, Int>()
     /** The stock slider that is drawing right now, and how many surfaces it has drawn so far. */
@@ -98,6 +101,15 @@ internal object GlassLightField {
     private val glowPaint by lazy { Paint().apply { blendMode = BlendMode.SCREEN } }
     private val fadePaint by lazy { Paint().apply { blendMode = BlendMode.DST_IN } }
     private val clip = Path()
+
+    /** Writes to the LSPosed log. The system log only keeps the last few seconds. */
+    var logger: ((String) -> Unit)? = null
+    private var notes = 0
+
+    private fun note(message: String) {
+        ModuleDebugLog.i(TAG, message)
+        if (notes++ < 150) logger?.invoke(message)
+    }
 
     private fun resting(): Boolean = !held && level.value <= 0.003f && specks.specks.isEmpty()
 
@@ -147,6 +159,7 @@ internal object GlassLightField {
         pressed = WeakReference(host)
         slider = if (isSlider) WeakReference(host) else null
         sliderView = bar?.let(::WeakReference)
+        lastDrawn = SystemClock.uptimeMillis()
         gridSlider = wideGrid && isSlider
         fades = gridSlider || bar != null && bars[bar] == true
         present.clear()
@@ -175,7 +188,7 @@ internal object GlassLightField {
                 near.none { it.get() === surface.host }
             ) near.add(WeakReference(surface.host))
         }
-        ModuleDebugLog.i(TAG, "Light spread: ${hit?.scope} ${hit?.role} ${hit?.host?.javaClass?.name} -> ${host.javaClass.name}, ${near.size} surfaces, slider=$isSlider grid=$gridSlider")
+        note("Light spread: ${hit?.scope} ${hit?.role} ${hit?.host?.javaClass?.name} -> ${host.javaClass.name}, ${near.size} surfaces, slider=$isSlider grid=$gridSlider bar=${bar != null} of ${bars.size} fades=$fades")
         armTimeout()
         schedule()
     }
@@ -234,9 +247,8 @@ internal object GlassLightField {
         lightY.step(fingerY, dt)
         level.step(target, dt)
         if (sparkles) runCatching { stepSlider(host, dt) }.onFailure {
-            sparkles = false
             specks.clear()
-            ModuleDebugLog.w(TAG, "Slider sparkles stopped", it)
+            note("Light spread: specks failed with $it")
         }
         if (!held && resting()) return finish()
         redraw()
@@ -342,7 +354,8 @@ internal object GlassLightField {
     fun beginBar(view: View, canvas: Canvas): Int {
         bars[view] = true
         // Taken over before its first frame, so that the plain slider never shows in between.
-        if (isStandIn(view)) moveTo(view)
+        if (isStandIn(view) || isMissed(view)) moveTo(view)
+        if (sliderView?.get() === view) lastDrawn = SystemClock.uptimeMillis()
         if (!lights(view)) return -1
         drawingBar = view
         drawnSurfaces = 0
@@ -354,7 +367,7 @@ internal object GlassLightField {
         if (drawingBar === view) {
             drawingBar = null
             val count = drawnSurfaces.coerceIn(1, 2)
-            if (barSurfaces.put(view, count) != count) ModuleDebugLog.i(TAG, "Slider surfaces: $drawnSurfaces ${view.javaClass.name}")
+            if (barSurfaces.put(view, count) != count) note("Slider surfaces: $drawnSurfaces ${view.javaClass.name}")
         }
         if (saved < 0) return
         fadeBar(view, canvas)
@@ -366,8 +379,11 @@ internal object GlassLightField {
         fraction(view)?.let { fadeFill(canvas, edgePixel(it * max(track.width(), track.height()))) }
     }
 
-    /** Whether [host] belongs to a slider that lies over the home screen instead of the shade. */
-    fun isCopy(host: View): Boolean = copies.isNotEmpty() &&
+    /**
+     * Whether [host] belongs to a slider that lies over the home screen instead of the shade. The large slider
+     * grows out of the small one with the same size at first, but the shade stays behind it.
+     */
+    fun isCopy(host: View): Boolean = copies.isNotEmpty() && !NativeSystemUiGlass.isShadeMostlyShown() &&
         (host in copies || copies.keys.any { isInside(it, host) || isInside(host, it) })
 
     /** Bright at the edge and more and more translucent toward the start, as if the edge gave off the light. */
@@ -408,6 +424,7 @@ internal object GlassLightField {
     /** Light over a stock slider, which draws its track and its fill by itself. */
     fun drawOverSlider(view: View, canvas: Canvas) {
         if (view !in bars) bars[view] = false
+        if (sliderView?.get() === view) lastDrawn = SystemClock.uptimeMillis()
         if (!lights(view)) return
         locate(view)
         drawSparkles(view, canvas, filledSide = null, fraction(view))
@@ -441,6 +458,18 @@ internal object GlassLightField {
         sliderView?.get() !== view && root?.get() === view.rootView && present.none { it.get() === view } &&
         visibleBounds(view)
 
+    /**
+     * A slider drawn under the finger while the one that should carry the light draws nothing. That one is hidden
+     * in a way its own state does not tell, so the one on screen is the right one. The light redraws its slider in
+     * every frame, which makes a short silence a sure sign.
+     */
+    private fun isMissed(view: View): Boolean {
+        if (!gestureActive || !held || gridSlider || slider == null || !sparkles) return false
+        if (sliderView?.get() === view || root?.get() !== view.rootView) return false
+        if (sliderView != null && SystemClock.uptimeMillis() - lastDrawn < 90L) return false
+        return visibleBounds(view) && visible.contains(downX.toInt(), downY.toInt())
+    }
+
     private fun findStandIn(old: View?): View? {
         val window = root?.get() ?: return null
         return bars.keys.firstOrNull {
@@ -453,10 +482,11 @@ internal object GlassLightField {
         val old = sliderView?.get()
         // A copy of the same size carries on with the same specks. In a larger one they would be out of place.
         val same = old != null && abs(old.width - next.width) <= old.width / 8 && abs(old.height - next.height) <= old.height / 8
-        ModuleDebugLog.i(TAG, "Light spread moves to ${next.javaClass.name} ${next.width}x${next.height}, same=$same")
+        note("Light spread moves to ${next.javaClass.name} ${next.width}x${next.height}, same=$same")
         pressed = WeakReference(next)
         slider = WeakReference(next)
         sliderView = WeakReference(next)
+        lastDrawn = SystemClock.uptimeMillis()
         fades = bars[next] == true
         if (same && present.none { it.get() === next }) copies[next] = true
         near.add(WeakReference(next))
@@ -533,7 +563,7 @@ internal object GlassLightField {
         if (strength > 0.003f) {
             // Strong light on a fill that is already white saturates into a band with a hard end.
             if (gridSlider) drawEdgeGlow(canvas, at, -34f * density, 0.55f * strength, flat)
-            drawEdgeGlow(canvas, at, 24f * density, (if (view in copies) 0.16f else 0.28f) * strength, flat)
+            drawEdgeGlow(canvas, at, 24f * density, (if (isCopy(view)) 0.16f else 0.28f) * strength, flat)
         }
         for (speck in specks.specks) {
             val along = speck.along * density

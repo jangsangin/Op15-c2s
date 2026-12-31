@@ -1492,6 +1492,9 @@ internal object NativeSystemUiGlass {
 
     fun isFloatingNotification(drawable: Drawable): Boolean = notificationMap[drawable]?.isHeadsUp == true
 
+    /** Whether the shade is open enough for its shared picture to fill a tile. */
+    fun isShadeMostlyShown(): Boolean = scrimBackdropReady && scrimBlurAmount > 0.6f
+
     fun isShadeBackdropShown(): Boolean = scrimBackdropReady && scrimBlurAmount > 0.001f
 
     /**

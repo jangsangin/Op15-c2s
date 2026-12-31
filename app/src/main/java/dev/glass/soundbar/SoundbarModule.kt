@@ -716,6 +716,7 @@ class SoundbarModule : XposedModule() {
             }
             hookLog(Log.INFO, "GlassSoundbar", "Glass touch effect hook installed")
         }.onFailure { hookLog(Log.WARN, "GlassSoundbar", "Glass touch effect hook unavailable", it) }
+        GlassLightField.logger = { hookLog(Log.INFO, "GlassSoundbar", it) }
         Thread({ MochiGlassEngine.prewarm() }, "MochiGlassWarmup").apply {
             isDaemon = true
             start()
