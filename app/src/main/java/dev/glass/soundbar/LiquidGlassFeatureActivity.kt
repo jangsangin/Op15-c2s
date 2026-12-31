@@ -262,6 +262,25 @@ private fun LiquidGlassFeaturePage(feature: LiquidGlassFeature, dark: Boolean, o
                                         }
                                     }
                                 }
+                                // These work on the stock material as well.
+                                Ios27ListSection(title = stringResource(R.string.section_control_center_light)) {
+                                    SettingsListRows(listOf(0, 1, 2)) { idx ->
+                                        when (idx) {
+                                            0 -> SettingSwitchRow(
+                                                title = stringResource(R.string.switch_glass_light_spread),
+                                                checked = settings.glassLightSpread,
+                                            ) { saveSettings(settings.copy(glassLightSpread = it)) }
+                                            1 -> SettingSwitchRow(
+                                                title = stringResource(R.string.switch_slider_sparkles),
+                                                checked = settings.sliderSparkles,
+                                            ) { saveSettings(settings.copy(sliderSparkles = it)) }
+                                            else -> SettingSwitchRow(
+                                                title = stringResource(R.string.switch_plane_flight),
+                                                checked = settings.planeFlight,
+                                            ) { saveSettings(settings.copy(planeFlight = it)) }
+                                        }
+                                    }
+                                }
                                 Ios27ListSection(title = stringResource(R.string.section_liquid_glass_params)) {
                                     Ios27ListRow(
                                         title = stringResource(R.string.liquid_glass_page_title),
