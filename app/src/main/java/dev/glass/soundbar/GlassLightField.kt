@@ -19,6 +19,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -62,6 +63,10 @@ internal object GlassLightField {
     private var fades = false
     /** Every stock slider that has been drawn. A view around one can be a surface too, but never draws specks. */
     private val bars = WeakHashMap<View, Boolean>()
+    /** The stock sliders that were already on screen when the touch began, the touched one included. */
+    private val present = ArrayList<WeakReference<View>>()
+    /** Where the touched slider was. Its stand-in appears in the same place. */
+    private val place = Rect()
     private val track = Rect()
     private var trackRadius = 0f
     private var edge = -1f
@@ -133,6 +138,12 @@ internal object GlassLightField {
         sliderView = bar?.let(::WeakReference)
         gridSlider = wideGrid && isSlider
         fades = gridSlider || bar != null && bars[bar] == true
+        present.clear()
+        bars.keys.forEach {
+            if (it.isAttachedToWindow && it.rootView === view && visibleBounds(it)) present.add(WeakReference(it))
+        }
+        place.setEmpty()
+        if (bar != null && visibleBounds(bar)) place.set(visible)
         gestureActive = true
         held = true
         downX = event.x
@@ -197,10 +208,11 @@ internal object GlassLightField {
         val dt = if (lastFrameNanos == 0L) 1f / 120f else ((now - lastFrameNanos) / 1e9f).coerceIn(0.001f, 0.05f)
         lastFrameNanos = now
         var host = pressed?.get()
-        // Holding a slider opens its large version, and the same touch goes on there.
-        if (gestureActive && held && !gridSlider && slider != null && (host == null || !visibleBounds(host))) {
-            host = moveToOtherBar(host)
+        // The slider went away. During a touch its stand-in is about to appear, and afterwards it comes back itself.
+        if (!gridSlider && sliderView != null && (host == null || !visibleBounds(host))) {
+            host = findStandIn(host)?.also(::moveTo)
             if (host == null) {
+                if (!gestureActive || !held) return finish()
                 lastFrameNanos = 0L
                 return schedule()
             }
@@ -262,6 +274,7 @@ internal object GlassLightField {
     private fun finish() {
         redraw()
         near.clear()
+        present.clear()
         pressed = null
         slider = null
         sliderView = null
@@ -304,6 +317,8 @@ internal object GlassLightField {
      */
     fun beginBar(view: View, canvas: Canvas): Int {
         bars[view] = true
+        // Taken over before its first frame, so that the plain slider never shows in between.
+        if (isStandIn(view)) moveTo(view)
         if (!lights(view) || !fades || level.value <= 0.003f) return -1
         return canvas.saveLayer(null, null)
     }
@@ -377,20 +392,39 @@ internal object GlassLightField {
         .filter { it.isAttachedToWindow && it.rootView === root && visibleBounds(it) && visible.contains(x, y) }
         .minByOrNull { it.width.toLong() * it.height }
 
-    private fun moveToOtherBar(old: View?): View? {
+    /**
+     * SystemUI shows another slider during the touch: a copy over the home screen for brightness, or a large
+     * one after a long press. It is the one that was not there before. The panel's other sliders may still count
+     * as visible while the panel fades, so they must not be taken for it.
+     */
+    private fun isStandIn(view: View): Boolean = gestureActive && held && !gridSlider && slider != null &&
+        sliderView?.get() !== view && root?.get() === view.rootView && present.none { it.get() === view } &&
+        visibleBounds(view)
+
+    private fun findStandIn(old: View?): View? {
         val window = root?.get() ?: return null
-        val next = bars.keys
-            .filter { it !== old && it.isAttachedToWindow && it.rootView === window && visibleBounds(it) }
-            .maxByOrNull { it.width.toLong() * it.height } ?: return null
+        return bars.keys.firstOrNull {
+            it !== old && it.isAttachedToWindow && it.rootView === window && visibleBounds(it) &&
+                (Rect.intersects(visible, place) || present.none { known -> known.get() === it })
+        }
+    }
+
+    private fun moveTo(next: View) {
+        val old = sliderView?.get()
+        // A copy of the same size carries on with the same specks. In a larger one they would be out of place.
+        val same = old != null && abs(old.width - next.width) <= old.width / 8 && abs(old.height - next.height) <= old.height / 8
+        ModuleDebugLog.i(TAG, "Light spread moves to ${next.javaClass.name} ${next.width}x${next.height}, same=$same")
         pressed = WeakReference(next)
         slider = WeakReference(next)
         sliderView = WeakReference(next)
         fades = bars[next] == true
         near.add(WeakReference(next))
-        specks.clear()
-        edge = -1f
-        track.setEmpty()
-        return next
+        if (!same) {
+            specks.clear()
+            edge = -1f
+        }
+        locate(next)
+        schedule()
     }
 
     private fun drawLight(drawable: Drawable, host: View, canvas: Canvas, bounds: Rect, radius: Float) {
