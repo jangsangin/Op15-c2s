@@ -610,7 +610,7 @@ private enum class SystemUiGlassSwitchRow {
 }
 private enum class SystemUiGlassParamRow { BLUR_FPS, LIQUID_GLASS, RADIUS }
 private enum class GlassMotionRow {
-    MOCHI_STRENGTH, MOCHI_DARK_TINT, TOUCH_GLOW, PRESS_DEFORM, MOCHI_ADAPTIVE, MOCHI_TILT, MOCHI_MATERIALIZE,
+    MOCHI_STRENGTH, MOCHI_DARK_TINT, TOUCH_GLOW, LIGHT_SPREAD, SLIDER_SPARKLES, PRESS_DEFORM, MOCHI_ADAPTIVE, MOCHI_TILT, MOCHI_MATERIALIZE,
 }
 private enum class ShadeBackdropRow { SHADE_TONE, SHADE_OPACITY, SHADE_BLUR }
 
@@ -737,6 +737,14 @@ internal fun SystemUiLiquidGlassSection(
                     title = stringResource(R.string.switch_glass_touch_glow),
                     checked = settings.glassTouchGlow,
                 ) { onChange(settings.copy(glassTouchGlow = it)) }
+                GlassMotionRow.LIGHT_SPREAD -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_glass_light_spread),
+                    checked = settings.glassLightSpread,
+                ) { onChange(settings.copy(glassLightSpread = it)) }
+                GlassMotionRow.SLIDER_SPARKLES -> SettingSwitchRow(
+                    title = stringResource(R.string.switch_slider_sparkles),
+                    checked = settings.sliderSparkles,
+                ) { onChange(settings.copy(sliderSparkles = it)) }
                 GlassMotionRow.PRESS_DEFORM -> SettingSwitchRow(
                     title = stringResource(R.string.switch_glass_press_deform),
                     checked = settings.glassPressDeform,

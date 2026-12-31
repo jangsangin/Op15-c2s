@@ -707,6 +707,11 @@ class SoundbarModule : XposedModule() {
                         chain.thisObject as android.view.ViewGroup, chain.getArg(0) as android.view.MotionEvent,
                     )
                 }.onFailure { ModuleDebugLog.w("GlassSoundbar", "Glass touch effect failed", it) }
+                runCatching {
+                    GlassLightField.onDispatch(
+                        chain.thisObject as android.view.ViewGroup, chain.getArg(0) as android.view.MotionEvent,
+                    )
+                }.onFailure { ModuleDebugLog.w("GlassSoundbar", "Light spread failed", it) }
                 chain.proceed()
             }
             hookLog(Log.INFO, "GlassSoundbar", "Glass touch effect hook installed")
@@ -1786,6 +1791,7 @@ class SoundbarModule : XposedModule() {
                         runCatching {
                             val seekBar = chain.thisObject as android.view.View
                             val canvas = chain.getArg(0) as android.graphics.Canvas
+                            GlassLightField.drawOverSlider(seekBar, canvas)
                             NativeVolumePercentage.drawAfter(seekBar, canvas)
                         }.onFailure { ModuleDebugLog.w("GlassSoundbar", "Volume percentage draw failed", it) }
                         result

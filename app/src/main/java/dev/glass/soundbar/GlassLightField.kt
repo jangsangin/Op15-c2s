@@ -1,0 +1,441 @@
+package dev.glass.soundbar
+
+import android.animation.ValueAnimator
+import android.graphics.BlendMode
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
+import android.view.Choreographer
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import java.lang.ref.WeakReference
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * A press lights the control under the finger and, more weakly, the controls around it. Dragging a slider
+ * makes the end of its filled part glow and give off specks of light.
+ *
+ * It only watches touches and only draws over glass that is already there. Nothing runs without a press.
+ * Everything here runs on the UI thread.
+ */
+internal object GlassLightField {
+    private const val TAG = "GlassSoundbar"
+    private const val HOLD_TIMEOUT_MS = 4_000L
+    private const val REACH_DP = 150f
+    private const val LIGHT_HEIGHT_DP = 34f
+    private const val RIM_DP = 2.2f
+
+    private class Lit(drawable: Drawable, host: View) {
+        val drawable = WeakReference(drawable)
+        val host = WeakReference(host)
+    }
+
+    private var root: WeakReference<View>? = null
+    private var pressed: Lit? = null
+    /** Hosts near the press. They have to be redrawn while the light changes. */
+    private val near = ArrayList<WeakReference<View>>()
+    private var gestureActive = false
+    private var held = false
+    private var spreads = false
+    private var sparkles = false
+    private var dimmed = false
+    private var downX = 0f
+    private var downY = 0f
+    private var fingerX = 0f
+    private var fingerY = 0f
+    private val lightX = TouchSpring(0.22f, 1f)
+    private val lightY = TouchSpring(0.22f, 1f)
+    private val level = TouchSpring(0.26f, 1f)
+
+    // The slider that is being dragged, if any.
+    private var slider: WeakReference<View>? = null
+    private var sliderView: WeakReference<View>? = null
+    private var gridSlider = false
+    private val track = Rect()
+    private var trackRadius = 0f
+    private var edge = -1f
+    private val specks = GlassSparkles()
+
+    private var framePosted = false
+    private var lastFrameNanos = 0L
+    private val location = IntArray(2)
+    private val visible = Rect()
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
+    private val holdTimeout = Runnable { release() }
+    private val frame = Choreographer.FrameCallback(::onFrame)
+
+    private var shader: RuntimeShader? = null
+    private var shaderFailed = false
+    private val lightPaint by lazy { Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.PLUS } }
+    private val speckPaint by lazy { Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.PLUS } }
+    private val glowPaint by lazy { Paint().apply { blendMode = BlendMode.PLUS } }
+    private val fadePaint by lazy { Paint().apply { blendMode = BlendMode.DST_IN } }
+    private val clip = Path()
+
+    private fun resting(): Boolean = !held && level.value <= 0.003f && specks.specks.isEmpty()
+
+    fun onDispatch(view: ViewGroup, event: MotionEvent) {
+        // Only the root has a non-View parent. Nested groups see the same event again.
+        if (view.parent is View) return
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> onDown(view, event)
+            MotionEvent.ACTION_MOVE -> if (gestureActive && root?.get() === view) onMove(event)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (root?.get() === view) {
+                gestureActive = false
+                release()
+            }
+        }
+    }
+
+    private fun onDown(view: ViewGroup, event: MotionEvent) {
+        gestureActive = false
+        release()
+        val settings = PanelSettings.read(view.context)
+        if (!settings.enabled || !settings.glassLightSpread && !settings.sliderSparkles) return
+        if (!ValueAnimator.areAnimatorsEnabled()) return
+        val surfaces = NativeLiquidGlass.touchSurfaces(view).filter {
+            it.scope == LiquidGlassScope.CONTROL_CENTER || it.scope == LiquidGlassScope.VOLUME
+        }
+        val hit = surfaces
+            .filter { visibleBounds(it.host) && visible.contains(event.x.toInt(), event.y.toInt()) }
+            .minByOrNull { it.host.width.toLong() * it.host.height } ?: return
+        // A whole card or dialog is not a control.
+        if (hit.role == LiquidGlassSurfaceRole.PANEL &&
+            (hit.scope == LiquidGlassScope.VOLUME || hit.host.height > view.height / 3)
+        ) return
+
+        finish()
+        val host = hit.host
+        val isSlider = hit.role == LiquidGlassSurfaceRole.SLIDER_TRACK || hit.role == LiquidGlassSurfaceRole.SLIDER_PROGRESS
+        spreads = settings.glassLightSpread
+        sparkles = settings.sliderSparkles && isSlider
+        if (!spreads && !sparkles) return
+        dimmed = settings.glassTouchGlow
+        root = WeakReference(view)
+        pressed = Lit(hit.drawable, host)
+        slider = if (isSlider) WeakReference(host) else null
+        gridSlider = isSlider && NativeSystemUiGlass.isGridSlider(host)
+        gestureActive = true
+        held = true
+        downX = event.x
+        downY = event.y
+        fingerX = event.x
+        fingerY = event.y
+        lightX.snapTo(event.x)
+        lightY.snapTo(event.y)
+        level.snapTo(0f)
+
+        val reach = REACH_DP * density(host)
+        visibleBounds(host)
+        val area = Rect(visible).apply { inset(-reach.toInt(), -reach.toInt()) }
+        near.add(WeakReference(host))
+        if (spreads) surfaces.forEach { surface ->
+            if (surface.host !== host && visibleBounds(surface.host) && Rect.intersects(visible, area) &&
+                near.none { it.get() === surface.host }
+            ) near.add(WeakReference(surface.host))
+        }
+        ModuleDebugLog.i(TAG, "Light spread: ${hit.scope} ${hit.role} ${host.javaClass.name}, ${near.size} surfaces, slider=$isSlider grid=$gridSlider")
+        armTimeout()
+        schedule()
+    }
+
+    private fun onMove(event: MotionEvent) {
+        fingerX = event.x
+        fingerY = event.y
+        val host = pressed?.host?.get() ?: return release()
+        if (slider == null) {
+            // The gesture became a scroll or a swipe.
+            val slop = ViewConfiguration.get(host.context).scaledTouchSlop * 2
+            if (hypot(event.x - downX, event.y - downY) > slop) {
+                gestureActive = false
+                return release()
+            }
+        } else held = true
+        armTimeout()
+        schedule()
+    }
+
+    private fun release() {
+        if (!held) return
+        held = false
+        handler.removeCallbacks(holdTimeout)
+        schedule()
+    }
+
+    private fun armTimeout() {
+        handler.removeCallbacks(holdTimeout)
+        handler.postDelayed(holdTimeout, HOLD_TIMEOUT_MS)
+    }
+
+    private fun schedule() {
+        if (framePosted) return
+        framePosted = true
+        Choreographer.getInstance().postFrameCallback(frame)
+    }
+
+    private fun onFrame(now: Long) {
+        framePosted = false
+        val dt = if (lastFrameNanos == 0L) 1f / 120f else ((now - lastFrameNanos) / 1e9f).coerceIn(0.001f, 0.05f)
+        lastFrameNanos = now
+        val host = pressed?.host?.get()
+        if (host == null || !host.isAttachedToWindow || !host.isShown) return finish()
+        val target = if (held) 1f else 0f
+        lightX.step(fingerX, dt)
+        lightY.step(fingerY, dt)
+        level.step(target, dt)
+        if (sparkles) runCatching { stepSlider(host, dt) }.onFailure {
+            sparkles = false
+            specks.clear()
+            ModuleDebugLog.w(TAG, "Slider sparkles stopped", it)
+        }
+        if (!held && resting()) return finish()
+        redraw()
+        val still = held && !sparkles && level.restsAt(target, 0.003f, 0.02f) &&
+            lightX.restsAt(fingerX, 0.3f, 5f) && lightY.restsAt(fingerY, 0.3f, 5f)
+        if (still) lastFrameNanos = 0L else schedule()
+    }
+
+    private fun stepSlider(host: View, dt: Float) {
+        val density = density(host)
+        val fraction = progress(sliderView?.get() ?: host) ?: return
+        if (track.isEmpty) return
+        val length = max(track.width(), track.height()) / density
+        val thickness = min(track.width(), track.height()) / density
+        val next = fraction * length
+        val previous = if (edge < 0f) next else edge
+        edge = next
+        specks.step(dt, held, next, previous, length, thickness)
+    }
+
+    /** The slider itself, or the stock slider inside a view of the tile grid module. */
+    private fun progress(view: View): Float? {
+        fraction(view)?.let { return it }
+        if (view is ViewGroup) for (i in 0 until view.childCount) {
+            val child = view.getChildAt(i)
+            fraction(child)?.let {
+                sliderView = WeakReference(child)
+                return it
+            }
+        }
+        return null
+    }
+
+    private fun fraction(view: View): Float? = runCatching {
+        val top = (Reflect.call(view, "getMax") as Number).toFloat()
+        val value = (Reflect.call(view, "getProgress") as Number).toFloat()
+        if (top > 0f) (value / top).coerceIn(0f, 1f) else null
+    }.getOrNull()
+
+    private fun redraw() {
+        near.forEach { it.get()?.invalidate() }
+        sliderView?.get()?.invalidate()
+    }
+
+    private fun finish() {
+        redraw()
+        near.clear()
+        pressed = null
+        slider = null
+        sliderView = null
+        gridSlider = false
+        sparkles = false
+        held = false
+        level.snapTo(0f)
+        edge = -1f
+        track.setEmpty()
+        specks.clear()
+        lastFrameNanos = 0L
+        handler.removeCallbacks(holdTimeout)
+    }
+
+    /** Whether [host] may be lit right now. Every glass surface asks this in every draw, so it stays cheap. */
+    fun reaches(host: View): Boolean =
+        pressed != null && !(level.value <= 0.003f && specks.specks.isEmpty()) && root?.get() === host.rootView
+
+    /**
+     * Turns the filled part of a grid slider into light that runs out toward its start. Returns the canvas
+     * state to restore, or -1 when the fill should look as usual.
+     */
+    fun beginFill(drawable: Drawable, host: View, canvas: Canvas): Int {
+        if (!sparkles || !gridSlider || slider?.get() !== host) return -1
+        if (!NativeSystemUiGlass.isGridSliderFill(host, drawable)) return -1
+        val b = drawable.bounds
+        return canvas.saveLayer(b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), null)
+    }
+
+    fun endFill(drawable: Drawable, canvas: Canvas, saved: Int) {
+        if (saved < 0) return
+        val b = drawable.bounds
+        if (!track.isEmpty && edge >= 0f) {
+            val start = (255f * (1f - 0.6f * level.value.coerceIn(0f, 1f))).toInt()
+            val at = edgePixel()
+            fadePaint.shader = if (horizontal()) {
+                LinearGradient(track.left.toFloat(), 0f, max(at, track.left + 1f), 0f, start shl 24, 0xFF shl 24, Shader.TileMode.CLAMP)
+            } else {
+                LinearGradient(0f, track.bottom.toFloat(), 0f, min(at, track.bottom - 1f), start shl 24, 0xFF shl 24, Shader.TileMode.CLAMP)
+            }
+            canvas.drawRect(b, fadePaint)
+        }
+        canvas.restoreToCount(saved)
+    }
+
+    /** Light over a glass surface that has just been drawn. */
+    fun drawOver(drawable: Drawable, host: View, canvas: Canvas, radius: Float, scope: LiquidGlassScope, role: LiquidGlassSurfaceRole) {
+        if (scope != LiquidGlassScope.CONTROL_CENTER && scope != LiquidGlassScope.VOLUME) return
+        val bounds = drawable.bounds
+        val isFill = role == LiquidGlassSurfaceRole.SLIDER_PROGRESS || gridSlider && slider?.get() === host &&
+            NativeSystemUiGlass.isGridSliderFill(host, drawable)
+        if (spreads && !isFill) drawLight(drawable, host, canvas, bounds, radius)
+        if (!sparkles || !gridSlider || slider?.get() !== host) return
+        // Track and fill are separate surfaces of one view, and the fill covers the track.
+        if (!isFill) {
+            track.set(bounds)
+            trackRadius = radius
+        }
+        drawSparkles(host, canvas, filledSide = isFill)
+    }
+
+    /** Light over a stock slider, which draws its track, its fill and its icon by itself. */
+    fun drawOverSlider(view: View, canvas: Canvas) {
+        if (!sparkles || gridSlider || level.value <= 0.003f && specks.specks.isEmpty()) return
+        val host = slider?.get() ?: return
+        if (view !== host && !isInside(view, host) && !isInside(host, view)) return
+        sliderView = WeakReference(view)
+        track.setEmpty()
+        val stock = runCatching { Reflect.call(view, "getBackgroundRect") as? Rect }.getOrNull()
+        if (stock != null && !stock.isEmpty) track.set(stock)
+        else runCatching { Reflect.call(view, "copyBackgroundRect", track) }
+        if (track.isEmpty) track.set(0, 0, view.width, view.height)
+        val capsule = min(track.width(), track.height()) * 0.5f
+        trackRadius = runCatching { Reflect.call(view, "getCurBackgroundRadius") as? Float }.getOrNull()
+            ?.takeIf { it > 0f }?.coerceAtMost(capsule) ?: capsule
+        drawSparkles(view, canvas, filledSide = null)
+    }
+
+    private fun drawLight(drawable: Drawable, host: View, canvas: Canvas, bounds: Rect, radius: Float) {
+        val strength = level.value.coerceIn(0f, 1f)
+        if (strength <= 0.003f) return
+        val shader = obtainShader() ?: return
+        val density = density(host)
+        host.getLocationInWindow(location)
+        val x = lightX.value - location[0] - bounds.left
+        val y = lightY.value - location[1] - bounds.top
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        val reach = REACH_DP * density
+        if (hypot(max(max(-x, x - w), 0f), max(max(-y, y - h), 0f)) > reach) return
+        val own = pressed?.host?.get() === host
+        // The other touch light already brightens the pressed control itself.
+        val face = if (own) { if (dimmed) 0.22f else 0.5f } else 0.42f
+        shader.setFloatUniform("uSize", w, h)
+        shader.setFloatUniform("uCorner", radius.coerceIn(0f, min(w, h) * 0.5f))
+        shader.setFloatUniform("uLight", x, y, LIGHT_HEIGHT_DP * density)
+        shader.setFloatUniform("uReach", reach)
+        shader.setFloatUniform("uRim", RIM_DP * density)
+        shader.setFloatUniform("uFace", face * strength)
+        shader.setFloatUniform("uEdge", (if (own) 0.75f else 0.95f) * strength)
+        lightPaint.shader = shader
+        canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.drawRect(0f, 0f, w, h, lightPaint)
+        canvas.restore()
+    }
+
+    private fun horizontal() = track.width() >= track.height()
+
+    /** Where the filled part ends, in the slider's own pixels. Vertical sliders fill from the bottom. */
+    private fun edgePixel(): Float {
+        val host = slider?.get() ?: return 0f
+        val px = edge * density(host)
+        return if (horizontal()) track.left + px else track.bottom - px
+    }
+
+    /** [filledSide] limits drawing to one side of the edge, or null for both. */
+    private fun drawSparkles(view: View, canvas: Canvas, filledSide: Boolean?) {
+        if (track.isEmpty || edge < 0f) return
+        val density = density(view)
+        val at = edgePixel()
+        val strength = level.value.coerceIn(0f, 1f)
+        val flat = horizontal()
+        val saved = canvas.save()
+        clip.rewind()
+        clip.addRoundRect(
+            track.left.toFloat(), track.top.toFloat(), track.right.toFloat(), track.bottom.toFloat(),
+            trackRadius, trackRadius, Path.Direction.CW,
+        )
+        canvas.clipPath(clip)
+        if (filledSide != null) {
+            val before = if (flat) filledSide else !filledSide
+            val cut = at.toInt()
+            if (flat) canvas.clipRect(if (before) track.left else cut, track.top, if (before) cut else track.right, track.bottom)
+            else canvas.clipRect(track.left, if (before) track.top else cut, track.right, if (before) cut else track.bottom)
+        }
+        if (strength > 0.003f) {
+            drawEdgeGlow(canvas, at, -34f * density, 0.55f * strength, flat)
+            drawEdgeGlow(canvas, at, 16f * density, 0.4f * strength, flat)
+        }
+        for (speck in specks.specks) {
+            val along = speck.along * density
+            val across = speck.across * density
+            val x = if (flat) track.left + along else track.left + across
+            val y = if (flat) track.top + across else track.bottom - along
+            val alpha = (speck.alpha * 255f).toInt().coerceIn(0, 255)
+            speckPaint.color = (alpha / 4 shl 24) or 0xFFFFFF
+            canvas.drawCircle(x, y, speck.size * density * 2.4f, speckPaint)
+            speckPaint.color = (alpha shl 24) or 0xFFFFFF
+            canvas.drawCircle(x, y, speck.size * density, speckPaint)
+        }
+        canvas.restoreToCount(saved)
+    }
+
+    /** [reach] is measured along the filling direction, so a negative one lies inside the filled part. */
+    private fun drawEdgeGlow(canvas: Canvas, at: Float, reach: Float, alpha: Float, flat: Boolean) {
+        val color = ((alpha * 255f).toInt().coerceIn(0, 255) shl 24) or 0xFFFFFF
+        val end = if (flat) at + reach else at - reach
+        val from = min(at, end)
+        val to = max(at, end)
+        if (flat) {
+            glowPaint.shader = LinearGradient(at, 0f, end, 0f, color, 0xFFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawRect(from, track.top.toFloat(), to, track.bottom.toFloat(), glowPaint)
+        } else {
+            glowPaint.shader = LinearGradient(0f, at, 0f, end, color, 0xFFFFFF, Shader.TileMode.CLAMP)
+            canvas.drawRect(track.left.toFloat(), from, track.right.toFloat(), to, glowPaint)
+        }
+    }
+
+    private fun obtainShader(): RuntimeShader? {
+        if (shader == null && !shaderFailed) shader = runCatching { RuntimeShader(GlassPointLightShader) }.onFailure {
+            shaderFailed = true
+            ModuleDebugLog.e(TAG, "Light spread shader compile failed", it)
+        }.getOrNull()
+        return shader
+    }
+
+    private fun density(view: View) = view.resources.displayMetrics.density.coerceAtLeast(1f)
+
+    /** Fills [visible]. False for a view that nobody can see. */
+    private fun visibleBounds(host: View): Boolean {
+        if (!host.isShown || !host.getGlobalVisibleRect(visible)) return false
+        var alpha = 1f
+        var view: View? = host
+        while (view != null) {
+            alpha *= view.alpha
+            view = view.parent as? View
+        }
+        return alpha > 0.05f
+    }
+
+    private fun isInside(view: View, ancestor: View): Boolean =
+        generateSequence(view.parent) { it.parent }.any { it === ancestor }
+}

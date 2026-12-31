@@ -6,6 +6,7 @@ on:
       - main
       - colorglass-mochi
       - mochi-only
+      - light-spread
     paths-ignore:
       - '**/*.md'
       - 'LICENSE'

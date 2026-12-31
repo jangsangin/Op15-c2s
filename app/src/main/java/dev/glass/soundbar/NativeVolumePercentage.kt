@@ -189,6 +189,7 @@ internal object NativeVolumePercentage {
         } else {
             drawOriginal()
         }
+        GlassLightField.drawOverSlider(slider, canvas)
         drawAfterControlCenterSlider(slider, canvas, settings)
     }
 
