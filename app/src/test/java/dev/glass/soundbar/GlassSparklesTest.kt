@@ -16,46 +16,42 @@ class GlassSparklesTest {
         assertEquals(on, PanelSettingsJson.decode(PanelSettingsJson.encode(on)).getOrThrow())
     }
 
-    @Test fun drawingBackFillsTheClearedSpace() {
+    @Test fun specksAreBornAtTheWallsAndHeadForTheEdge() {
+        for (direction in listOf(-2f, 2f)) {
+            val sparkles = GlassSparkles(Random(3))
+            var edge = 100f - direction * 20f
+            val born = HashMap<GlassSparkles.Speck, Float>()
+            repeat(40) {
+                sparkles.step(dt, true, edge + direction, edge, 200f, 60f, confined = false)
+                edge += direction
+                sparkles.specks.forEach { speck -> born.getOrPut(speck) { speck.along } }
+            }
+            assertTrue(born.values.all { it <= 36f || it >= 164f })
+            assertTrue(born.values.any { it <= 36f } && born.values.any { it >= 164f })
+            repeat(40) { sparkles.step(dt, true, edge, edge, 200f, 60f, confined = false) }
+            val watched = sparkles.specks.filter { it in born }
+            assertTrue(watched.isNotEmpty())
+            assertTrue(watched.all { kotlin.math.abs(it.along - edge) < kotlin.math.abs(born.getValue(it) - edge) })
+        }
+    }
+
+    @Test fun movingGivesOffMoreThanResting() {
         val still = GlassSparkles(Random(1))
-        val back = GlassSparkles(Random(1))
+        val moving = GlassSparkles(Random(1))
         var edge = 180f
         repeat(60) {
-            still.step(dt, true, 180f, 180f, 200f, 60f, confined = true)
-            back.step(dt, true, edge - 2f, edge, 200f, 60f, confined = true)
+            still.step(dt, true, 180f, 180f, 200f, 60f, confined = false)
+            moving.step(dt, true, edge - 2f, edge, 200f, 60f, confined = false)
             edge -= 2f
         }
         assertTrue(still.specks.isNotEmpty())
-        assertTrue(back.specks.size > 60 && back.specks.size > still.specks.size * 4)
+        assertTrue(moving.specks.size > still.specks.size * 4)
     }
 
-    @Test fun theCloudFollowsTheEdge() {
-        val sparkles = GlassSparkles(Random(3))
-        var edge = 180f
-        repeat(30) {
-            sparkles.step(dt, true, edge - 2f, edge, 200f, 60f, confined = true)
-            edge -= 2f
-        }
-        val watched = sparkles.specks.filter { it.along > edge + 20f }.associateWith { it.along }
-        repeat(20) {
-            sparkles.step(dt, true, edge - 2f, edge, 200f, 60f, confined = true)
-            edge -= 2f
-        }
-        val shift = watched.map { (speck, before) -> speck.along - before }.average()
-        assertTrue("moved $shift", shift < -5.0)
-    }
-
-    @Test fun aTranslucentFillShowsSpecksOnBothSides() {
-        for (direction in listOf(-2f, 2f)) {
-            val sparkles = GlassSparkles(Random(4))
-            var edge = 100f - direction * 30f
-            repeat(45) {
-                sparkles.step(dt, true, edge + direction, edge, 200f, 60f, confined = false)
-                edge += direction
-            }
-            assertTrue(sparkles.specks.count { it.along < edge } > 15)
-            assertTrue(sparkles.specks.count { it.along > edge } > 15)
-        }
+    @Test fun theWallFollowsTheRoundEnd() {
+        assertEquals(0f, GlassSparkles.wallInset(30f, 60f, 200f), 0.001f)
+        assertEquals(30f, GlassSparkles.wallInset(0f, 60f, 200f), 0.001f)
+        assertEquals(30f, GlassSparkles.wallInset(60f, 60f, 200f), 0.001f)
     }
 
     @Test fun specksStayInsideAndEnd() {
