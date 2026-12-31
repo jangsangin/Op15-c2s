@@ -49,6 +49,7 @@
     <string name="shade_glass_white_veil_title">玻璃透明白底</string>
     <string name="glass_corner_radius_title">统一圆角半径</string>
     <string name="glass_corner_radius_value">统一圆角半径 · %1$d dp</string>
+    <string name="section_control_center_light">光效（无需玻璃）</string>
     <string name="section_glass_ios_effects">iOS 风格效果</string>
     <string name="switch_glass_continuous_corners">连续曲率圆角</string>
     <string name="switch_glass_touch_glow">触摸点光晕</string>

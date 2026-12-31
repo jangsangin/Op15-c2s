@@ -49,6 +49,7 @@
     <string name="shade_glass_white_veil_title">유리 반투명 흰색 바탕</string>
     <string name="glass_corner_radius_title">모서리 반경 통일</string>
     <string name="glass_corner_radius_value">모서리 반경 통일 · %1$d dp</string>
+    <string name="section_control_center_light">빛 효과 (유리를 꺼도 동작)</string>
     <string name="section_glass_ios_effects">iOS 스타일 효과</string>
     <string name="switch_glass_continuous_corners">연속 곡률 모서리</string>
     <string name="switch_glass_touch_glow">터치 지점 빛 번짐</string>

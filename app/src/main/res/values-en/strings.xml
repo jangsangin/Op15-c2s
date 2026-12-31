@@ -49,6 +49,7 @@
     <string name="shade_glass_white_veil_title">Translucent White Veil</string>
     <string name="glass_corner_radius_title">Corner Radius</string>
     <string name="glass_corner_radius_value">Corner Radius · %1$d dp</string>
+    <string name="section_control_center_light">Light Effects (No Glass Needed)</string>
     <string name="section_glass_ios_effects">iOS-Style Effects</string>
     <string name="switch_glass_continuous_corners">Continuous Corners</string>
     <string name="switch_glass_touch_glow">Touch Glow</string>
