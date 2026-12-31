@@ -16,30 +16,50 @@ class GlassSparklesTest {
         assertEquals(on, PanelSettingsJson.decode(PanelSettingsJson.encode(on)).getOrThrow())
     }
 
-    @Test fun draggingGivesOffMoreThanHolding() {
+    @Test fun drawingBackFillsTheClearedSpace() {
         val still = GlassSparkles(Random(1))
-        val moving = GlassSparkles(Random(1))
-        var edge = 10f
+        val back = GlassSparkles(Random(1))
+        var edge = 180f
         repeat(60) {
-            still.step(dt, true, 10f, 10f, 200f, 60f)
-            moving.step(dt, true, edge + 2f, edge, 200f, 60f)
-            edge += 2f
+            still.step(dt, true, 180f, 180f, 200f, 60f, confined = true)
+            back.step(dt, true, edge - 2f, edge, 200f, 60f, confined = true)
+            edge -= 2f
         }
         assertTrue(still.specks.isNotEmpty())
-        assertTrue(moving.specks.size > still.specks.size * 2)
+        assertTrue(back.specks.size > 60 && back.specks.size > still.specks.size * 4)
+    }
+
+    @Test fun theCloudFollowsTheEdge() {
+        val sparkles = GlassSparkles(Random(3))
+        var edge = 180f
+        repeat(30) {
+            sparkles.step(dt, true, edge - 2f, edge, 200f, 60f, confined = true)
+            edge -= 2f
+        }
+        val watched = sparkles.specks.filter { it.along > edge + 20f }.associateWith { it.along }
+        repeat(20) {
+            sparkles.step(dt, true, edge - 2f, edge, 200f, 60f, confined = true)
+            edge -= 2f
+        }
+        val shift = watched.map { (speck, before) -> speck.along - before }.average()
+        assertTrue("moved $shift", shift < -5.0)
     }
 
     @Test fun specksStayInsideAndEnd() {
-        val sparkles = GlassSparkles(Random(2))
-        var edge = 0f
-        repeat(2_000) {
-            val next = if (it % 200 < 100) 200f else 0f
-            sparkles.step(dt, true, next, edge, 200f, 60f)
-            edge = next
-            assertTrue(sparkles.specks.size <= GlassSparkles.MAX)
-            assertTrue(sparkles.specks.all { s -> s.along in 0f..200f && s.across in 0f..60f && s.alpha in 0f..1f })
+        for (confined in listOf(true, false)) {
+            val sparkles = GlassSparkles(Random(2))
+            var edge = 0f
+            repeat(2_000) {
+                val phase = it % 200
+                val next = if (phase < 100) phase * 2f else 400f - phase * 2f
+                sparkles.step(dt, true, next, edge, 200f, 60f, confined)
+                edge = next
+                assertTrue(sparkles.specks.size <= GlassSparkles.MAX)
+                assertTrue(sparkles.specks.all { s -> s.along in 0f..200f && s.across in 0f..60f && s.alpha in 0f..1f })
+                if (confined) assertTrue(sparkles.specks.all { s -> s.along >= edge })
+            }
+            repeat(300) { sparkles.step(dt, false, edge, edge, 200f, 60f, confined) }
+            assertTrue(sparkles.specks.isEmpty())
         }
-        repeat(240) { sparkles.step(dt, false, edge, edge, 200f, 60f) }
-        assertTrue(sparkles.specks.isEmpty())
     }
 }

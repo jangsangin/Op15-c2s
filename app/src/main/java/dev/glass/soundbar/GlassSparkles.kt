@@ -2,19 +2,23 @@ package dev.glass.soundbar
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Specks of light that leave the moving edge of a slider. Positions are dp along and across the slider,
- * so the same code serves horizontal and vertical ones.
+ * Specks of light around the moving end of a slider's filled part. Drawing the slider back leaves a dense
+ * cloud in the space it clears, and that cloud streams after the edge. Positions are dp along and across the
+ * slider, so the same code serves horizontal and vertical ones.
  */
 internal class GlassSparkles(private val random: Random = Random.Default) {
     class Speck(
         var along: Float, var across: Float,
-        val speedAlong: Float, val speedAcross: Float,
+        var speedAlong: Float, var speedAcross: Float,
         val size: Float, val life: Float, val phase: Float,
+        /** How closely this one follows the edge. They differ, which draws the cloud out into a trail. */
+        var follow: Float,
     ) {
         var age = 0f
 
@@ -22,43 +26,80 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
         val alpha: Float
             get() {
                 val t = (age / life).coerceIn(0f, 1f)
-                val envelope = min(t / 0.15f, (1f - t) / 0.6f).coerceIn(0f, 1f)
-                return envelope * (0.7f + 0.3f * sin(phase + age * 9f))
+                val envelope = min(t / 0.06f, (1f - t) / 0.5f).coerceIn(0f, 1f)
+                return envelope * (0.75f + 0.25f * sin(phase + age * 8f))
             }
     }
 
     val specks = ArrayList<Speck>()
     private var owed = 0f
+    private var pull = 0f
 
-    /** [edge] and [previous] are where the filled part ends, now and in the last frame. */
-    fun step(dt: Float, held: Boolean, edge: Float, previous: Float, length: Float, thickness: Float) {
+    /**
+     * [edge] and [previous] are where the filled part ends, now and in the last frame. With [confined] the fill
+     * is opaque and would hide every speck, so all of them stay in the empty part.
+     */
+    fun step(dt: Float, held: Boolean, edge: Float, previous: Float, length: Float, thickness: Float, confined: Boolean) {
+        if (dt <= 0f || length <= 0f || thickness <= 0f) return
+        val moved = edge - previous
+        val speed = (moved / dt).coerceIn(-MAX_SPEED, MAX_SPEED)
+        // The pull outlasts the finger a little, so the cloud still flows on after a stop.
+        pull = if (abs(speed) > abs(pull)) speed else pull + (speed - pull) * (1f - exp(-dt / 0.28f))
+        val grip = 1f - exp(-dt / 0.09f)
         val iterator = specks.iterator()
         while (iterator.hasNext()) {
             val speck = iterator.next()
             speck.age += dt
-            speck.along += speck.speedAlong * dt
-            speck.across += speck.speedAcross * dt
+            val near = exp(-abs(speck.along - edge) / 130f)
+            speck.speedAlong += (pull * speck.follow * near - speck.speedAlong) * grip
+            speck.along += (speck.speedAlong + sin(speck.phase + speck.age * 2.3f) * 5f) * dt
+            speck.across += (speck.speedAcross + sin(speck.phase * 1.7f + speck.age * 3.1f) * 7f) * dt
+            if (confined && speck.along < edge) {
+                if (moved > 0f) {
+                    // The rising fill swallows most of them and throws the others ahead, each at its own speed.
+                    if (random.nextFloat() < 0.6f) {
+                        iterator.remove()
+                        continue
+                    }
+                    speck.follow = 1.05f + random.nextFloat() * 1.3f
+                    speck.speedAlong = speed * speck.follow
+                } else {
+                    // One that catches up with the edge drifts off again instead of piling up there.
+                    speck.follow = 0f
+                    speck.speedAlong = 15f + random.nextFloat() * 60f
+                }
+                speck.along = edge + random.nextFloat() * min(4f, length - edge)
+            }
             if (speck.age >= speck.life || speck.along !in 0f..length || speck.across !in 0f..thickness) iterator.remove()
         }
-        if (!held || dt <= 0f || length <= 0f || thickness <= 0f) {
+        if (!held) {
             owed = 0f
             return
         }
-        val moved = edge - previous
-        // A resting finger still gives off a few specks. A fast one leaves a trail.
-        owed += (IDLE_RATE + min(abs(moved) / dt * PER_DP, MOVING_RATE)) * dt
+        val back = moved < 0f
+        // Counted by the area that was cleared, so a large slider fills up as densely as a small one.
+        owed += abs(moved) * thickness / (if (back) AREA_BACK else AREA_FORWARD) + IDLE_RATE * thickness / 60f * dt
+        val limit = (length * thickness / AREA_LIMIT).toInt().coerceIn(60, MAX)
         while (owed >= 1f) {
             owed -= 1f
-            if (specks.size >= MAX) continue
-            val drift = (moved / dt * 0.12f).coerceIn(-40f, 40f)
+            if (specks.size >= limit) continue
+            val along = when {
+                // Over the cleared strip and a little behind it.
+                back -> edge + random.nextFloat() * (-moved + 14f)
+                confined -> edge + random.nextFloat() * 10f
+                else -> previous + moved * random.nextFloat()
+            }
+            if (along !in 0f..length) continue
+            val big = random.nextFloat()
             specks += Speck(
-                along = (previous + moved * random.nextFloat()).coerceIn(0f, length),
+                along = along,
                 across = random.nextFloat() * thickness,
-                speedAlong = (random.nextFloat() - 0.5f) * 70f + drift,
-                speedAcross = (random.nextFloat() - 0.5f) * 22f,
-                size = 0.45f + random.nextFloat() * 0.75f,
-                life = 0.7f + random.nextFloat() * 0.9f,
+                speedAlong = speed * (0.2f + random.nextFloat() * 0.5f),
+                speedAcross = (random.nextFloat() - 0.5f) * 16f,
+                size = 0.5f + big * big * 1.1f,
+                life = 0.9f + random.nextFloat() * 1.2f,
                 phase = random.nextFloat() * 2f * PI.toFloat(),
+                follow = 0.12f + random.nextFloat() * 0.68f,
             )
         }
     }
@@ -66,12 +107,16 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
     fun clear() {
         specks.clear()
         owed = 0f
+        pull = 0f
     }
 
     companion object {
-        const val MAX = 70
-        private const val IDLE_RATE = 10f
-        private const val MOVING_RATE = 70f
-        private const val PER_DP = 0.35f
+        const val MAX = 340
+        /** One speck for each so many square dp. */
+        private const val AREA_LIMIT = 75f
+        private const val AREA_BACK = 62f
+        private const val AREA_FORWARD = 150f
+        private const val IDLE_RATE = 14f
+        private const val MAX_SPEED = 900f
     }
 }

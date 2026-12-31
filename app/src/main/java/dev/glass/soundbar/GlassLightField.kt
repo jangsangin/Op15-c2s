@@ -215,7 +215,7 @@ internal object GlassLightField {
         val next = fraction * length
         val previous = if (edge < 0f) next else edge
         edge = next
-        specks.step(dt, held, next, previous, length, thickness)
+        specks.step(dt, held, next, previous, length, thickness, confined = !gridSlider)
     }
 
     /** The slider itself, or the stock slider inside a view of the tile grid module. */
@@ -382,8 +382,9 @@ internal object GlassLightField {
             else canvas.clipRect(track.left, if (before) track.top else cut, track.right, if (before) cut else track.bottom)
         }
         if (strength > 0.003f) {
-            drawEdgeGlow(canvas, at, -34f * density, 0.55f * strength, flat)
-            drawEdgeGlow(canvas, at, 16f * density, 0.4f * strength, flat)
+            // Strong light on a fill that is already white saturates into a band with a hard end.
+            if (gridSlider) drawEdgeGlow(canvas, at, -34f * density, 0.55f * strength, flat)
+            drawEdgeGlow(canvas, at, 26f * density, 0.34f * strength, flat)
         }
         for (speck in specks.specks) {
             val along = speck.along * density
@@ -391,8 +392,10 @@ internal object GlassLightField {
             val x = if (flat) track.left + along else track.left + across
             val y = if (flat) track.top + across else track.bottom - along
             val alpha = (speck.alpha * 255f).toInt().coerceIn(0, 255)
-            speckPaint.color = (alpha / 4 shl 24) or 0xFFFFFF
-            canvas.drawCircle(x, y, speck.size * density * 2.4f, speckPaint)
+            if (speck.size > 0.8f) {
+                speckPaint.color = (alpha / 5 shl 24) or 0xFFFFFF
+                canvas.drawCircle(x, y, speck.size * density * 2.2f, speckPaint)
+            }
             speckPaint.color = (alpha shl 24) or 0xFFFFFF
             canvas.drawCircle(x, y, speck.size * density, speckPaint)
         }
