@@ -52,6 +52,9 @@
     <string name="section_glass_ios_effects">iOS 风格效果</string>
     <string name="switch_glass_continuous_corners">连续曲率圆角</string>
     <string name="switch_glass_touch_glow">触摸点光晕</string>
+    <string name="switch_glass_light_spread">按压光扩散到周围控件（实验）</string>
+    <string name="switch_slider_sparkles">滑块流光与光点（实验）</string>
+    <string name="switch_plane_flight">飞行模式图标飞行动画（实验）</string>
     <string name="switch_glass_press_deform">按压弹性形变</string>
     <string name="switch_mochi_glass_engine">系统界面与桌面使用 mochi 玻璃（实验）</string>
     <string name="slider_mochi_glass_strength">mochi 玻璃效果强度 · %1$d%%</string>
