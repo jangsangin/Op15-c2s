@@ -316,6 +316,11 @@ internal data class PanelSettings(
     fun isNight(context: Context): Boolean =
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
+    /** Whether the light effects may run. */
+    val lightAllowed: Boolean get() = enabled
+
+    val lightsWanted: Boolean get() = lightAllowed && (glassLightSpread || sliderSparkles)
+
     fun panelTintEnabled(): Boolean = if (liquidGlassMaterial) liquidGlassTint else nativePanelTint
 
     fun sliderTintEnabled(): Boolean = if (liquidGlassMaterial) liquidSliderTint else nativeSliderTint
