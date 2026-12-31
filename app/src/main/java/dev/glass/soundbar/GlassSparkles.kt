@@ -99,7 +99,7 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
                 across = random.nextFloat() * thickness,
                 speedAlong = speed * (if (ahead) 0.8f + random.nextFloat() * 0.4f else 0.2f + random.nextFloat() * 0.5f),
                 speedAcross = (random.nextFloat() - 0.5f) * 16f,
-                size = 0.5f + big * big * 1.1f,
+                size = 0.35f + big * big * 0.7f,
                 life = 0.9f + random.nextFloat() * 1.2f,
                 phase = random.nextFloat() * 2f * PI.toFloat(),
                 follow = if (ahead) 0.85f + random.nextFloat() * 0.45f else 0.12f + random.nextFloat() * 0.68f,
@@ -114,12 +114,12 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
     }
 
     companion object {
-        const val MAX = 340
+        const val MAX = 220
         /** One speck for each so many square dp. */
-        private const val AREA_LIMIT = 75f
-        private const val AREA_BACK = 62f
-        private const val AREA_FORWARD = 150f
-        private const val IDLE_RATE = 14f
+        private const val AREA_LIMIT = 115f
+        private const val AREA_BACK = 95f
+        private const val AREA_FORWARD = 230f
+        private const val IDLE_RATE = 9f
         private const val MAX_SPEED = 900f
     }
 }

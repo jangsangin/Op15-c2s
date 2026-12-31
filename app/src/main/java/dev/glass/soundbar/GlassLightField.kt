@@ -500,7 +500,7 @@ internal object GlassLightField {
             val x = if (flat) track.left + along else track.left + across
             val y = if (flat) track.top + across else track.bottom - along
             val alpha = (speck.alpha * 255f).toInt().coerceIn(0, 255)
-            if (speck.size > 0.8f) {
+            if (speck.size > 0.55f) {
                 speckPaint.color = (alpha / 5 shl 24) or 0xFFFFFF
                 canvas.drawCircle(x, y, speck.size * density * 2.2f, speckPaint)
             }
