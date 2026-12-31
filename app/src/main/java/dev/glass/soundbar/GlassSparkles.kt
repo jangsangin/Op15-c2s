@@ -78,28 +78,31 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
         }
         val back = moved < 0f
         // Counted by the area that was cleared, so a large slider fills up as densely as a small one.
-        owed += abs(moved) * thickness / (if (back) AREA_BACK else AREA_FORWARD) + IDLE_RATE * thickness / 60f * dt
+        owed += abs(moved) * thickness / (if (back || !confined) AREA_BACK else AREA_FORWARD) + IDLE_RATE * thickness / 60f * dt
         val limit = (length * thickness / AREA_LIMIT).toInt().coerceIn(60, MAX)
         while (owed >= 1f) {
             owed -= 1f
             if (specks.size >= limit) continue
+            // These run ahead of the edge, so they have to keep up with it.
+            val ahead = !confined && random.nextFloat() < 0.38f
             val along = when {
-                // Over the cleared strip and a little behind it.
+                // Mostly over the strip the edge passed, and some on its other side.
+                ahead -> edge + (if (back) -1f else 1f) * random.nextFloat() * 34f
+                !confined && !back -> edge - random.nextFloat() * (moved + 14f)
                 back -> edge + random.nextFloat() * (-moved + 14f)
-                confined -> edge + random.nextFloat() * 10f
-                else -> previous + moved * random.nextFloat()
+                else -> edge + random.nextFloat() * 10f
             }
             if (along !in 0f..length) continue
             val big = random.nextFloat()
             specks += Speck(
                 along = along,
                 across = random.nextFloat() * thickness,
-                speedAlong = speed * (0.2f + random.nextFloat() * 0.5f),
+                speedAlong = speed * (if (ahead) 0.8f + random.nextFloat() * 0.4f else 0.2f + random.nextFloat() * 0.5f),
                 speedAcross = (random.nextFloat() - 0.5f) * 16f,
                 size = 0.5f + big * big * 1.1f,
                 life = 0.9f + random.nextFloat() * 1.2f,
                 phase = random.nextFloat() * 2f * PI.toFloat(),
-                follow = 0.12f + random.nextFloat() * 0.68f,
+                follow = if (ahead) 0.85f + random.nextFloat() * 0.45f else 0.12f + random.nextFloat() * 0.68f,
             )
         }
     }

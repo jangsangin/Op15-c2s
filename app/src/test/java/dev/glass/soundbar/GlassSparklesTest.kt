@@ -45,6 +45,19 @@ class GlassSparklesTest {
         assertTrue("moved $shift", shift < -5.0)
     }
 
+    @Test fun aTranslucentFillShowsSpecksOnBothSides() {
+        for (direction in listOf(-2f, 2f)) {
+            val sparkles = GlassSparkles(Random(4))
+            var edge = 100f - direction * 30f
+            repeat(45) {
+                sparkles.step(dt, true, edge + direction, edge, 200f, 60f, confined = false)
+                edge += direction
+            }
+            assertTrue(sparkles.specks.count { it.along < edge } > 15)
+            assertTrue(sparkles.specks.count { it.along > edge } > 15)
+        }
+    }
+
     @Test fun specksStayInsideAndEnd() {
         for (confined in listOf(true, false)) {
             val sparkles = GlassSparkles(Random(2))
