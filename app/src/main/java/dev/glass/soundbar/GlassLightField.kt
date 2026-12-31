@@ -67,6 +67,16 @@ internal object GlassLightField {
     private val present = ArrayList<WeakReference<View>>()
     /** Where the touched slider was. Its stand-in appears in the same place. */
     private val place = Rect()
+    /**
+     * Sliders that SystemUI lays over the home screen in place of the touched one. The shade's shared backdrop
+     * goes away under them, so their glass has to use its own blur.
+     */
+    private val copies = WeakHashMap<View, Boolean>()
+    /** How many glass surfaces a stock slider drew last time: its track, and usually its fill apart from it. */
+    private val barSurfaces = WeakHashMap<View, Int>()
+    /** The stock slider that is drawing right now, and how many surfaces it has drawn so far. */
+    private var drawingBar: View? = null
+    private var drawnSurfaces = 0
     private val track = Rect()
     private var trackRadius = 0f
     private var edge = -1f
@@ -82,9 +92,10 @@ internal object GlassLightField {
 
     private var shader: RuntimeShader? = null
     private var shaderFailed = false
-    private val lightPaint by lazy { Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.PLUS } }
+    // Screen instead of plus: on a bright backdrop, added light would burn out into a white or yellow patch.
+    private val lightPaint by lazy { Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.SCREEN } }
     private val speckPaint by lazy { Paint(Paint.ANTI_ALIAS_FLAG).apply { blendMode = BlendMode.PLUS } }
-    private val glowPaint by lazy { Paint().apply { blendMode = BlendMode.PLUS } }
+    private val glowPaint by lazy { Paint().apply { blendMode = BlendMode.SCREEN } }
     private val fadePaint by lazy { Paint().apply { blendMode = BlendMode.DST_IN } }
     private val clip = Path()
 
@@ -299,6 +310,12 @@ internal object GlassLightField {
      * state to restore, or -1 when the fill should look as usual.
      */
     fun beginFill(drawable: Drawable, host: View, canvas: Canvas): Int {
+        val bar = drawingBar
+        if (bar != null) {
+            drawnSurfaces++
+            // Only the fill fades. The glass of the track stays whole beneath it.
+            return if (drawnSurfaces == 2 && fades && barSurfaces[bar] != 1 && level.value > 0.003f) canvas.saveLayer(null, null) else -1
+        }
         if (!sparkles || !gridSlider || slider?.get() !== host) return -1
         if (!NativeSystemUiGlass.isGridSliderFill(host, drawable)) return -1
         val b = drawable.bounds
@@ -307,28 +324,51 @@ internal object GlassLightField {
 
     fun endFill(drawable: Drawable, canvas: Canvas, saved: Int) {
         if (saved < 0) return
+        val bar = drawingBar
+        if (bar != null) {
+            fadeBar(bar, canvas)
+            canvas.restoreToCount(saved)
+            return
+        }
         if (!track.isEmpty && edge >= 0f) fadeFill(canvas, edgePixel())
         canvas.restoreToCount(saved)
     }
 
     /**
-     * The same for a stock slider, which draws its track and its fill in one go. Its icon is another view.
+     * The same for a stock slider, whose icon is another view. Should it draw its track and its fill as one
+     * surface, both fade together.
      * Call before and after the slider draws itself.
      */
     fun beginBar(view: View, canvas: Canvas): Int {
         bars[view] = true
         // Taken over before its first frame, so that the plain slider never shows in between.
         if (isStandIn(view)) moveTo(view)
-        if (!lights(view) || !fades || level.value <= 0.003f) return -1
+        if (!lights(view)) return -1
+        drawingBar = view
+        drawnSurfaces = 0
+        if (!fades || level.value <= 0.003f || barSurfaces[view] != 1) return -1
         return canvas.saveLayer(null, null)
     }
 
     fun endBar(view: View, canvas: Canvas, saved: Int) {
+        if (drawingBar === view) {
+            drawingBar = null
+            val count = drawnSurfaces.coerceIn(1, 2)
+            if (barSurfaces.put(view, count) != count) ModuleDebugLog.i(TAG, "Slider surfaces: $drawnSurfaces ${view.javaClass.name}")
+        }
         if (saved < 0) return
-        locate(view)
-        fraction(view)?.let { fadeFill(canvas, edgePixel(it * max(track.width(), track.height()))) }
+        fadeBar(view, canvas)
         canvas.restoreToCount(saved)
     }
+
+    private fun fadeBar(view: View, canvas: Canvas) {
+        locate(view)
+        fraction(view)?.let { fadeFill(canvas, edgePixel(it * max(track.width(), track.height()))) }
+    }
+
+    /** Whether [host] belongs to a slider that lies over the home screen instead of the shade. */
+    fun isCopy(host: View): Boolean = copies.isNotEmpty() &&
+        (host in copies || copies.keys.any { isInside(it, host) || isInside(host, it) })
 
     /** Bright at the edge and more and more translucent toward the start, as if the edge gave off the light. */
     private fun fadeFill(canvas: Canvas, at: Float) {
@@ -355,7 +395,7 @@ internal object GlassLightField {
         val bounds = drawable.bounds
         val isFill = role == LiquidGlassSurfaceRole.SLIDER_PROGRESS || gridSlider && slider?.get() === host &&
             NativeSystemUiGlass.isGridSliderFill(host, drawable)
-        if (spreads && !isFill) drawLight(drawable, host, canvas, bounds, radius)
+        if (spreads && !isFill && !(drawingBar != null && drawnSurfaces >= 2)) drawLight(drawable, host, canvas, bounds, radius)
         if (!sparkles || !gridSlider || slider?.get() !== host) return
         // Track and fill are separate surfaces of one view, and the fill covers the track.
         if (!isFill) {
@@ -418,6 +458,7 @@ internal object GlassLightField {
         slider = WeakReference(next)
         sliderView = WeakReference(next)
         fades = bars[next] == true
+        if (same && present.none { it.get() === next }) copies[next] = true
         near.add(WeakReference(next))
         if (!same) {
             specks.clear()
@@ -445,7 +486,7 @@ internal object GlassLightField {
         // A strong wash over a slider would drown its specks.
         val face = when {
             !own -> 0.42f
-            slider != null -> 0.16f
+            slider != null -> if (isCopy(host)) 0.06f else 0.16f
             dimmed -> 0.22f
             else -> 0.5f
         }
@@ -492,7 +533,7 @@ internal object GlassLightField {
         if (strength > 0.003f) {
             // Strong light on a fill that is already white saturates into a band with a hard end.
             if (gridSlider) drawEdgeGlow(canvas, at, -34f * density, 0.55f * strength, flat)
-            drawEdgeGlow(canvas, at, 26f * density, 0.34f * strength, flat)
+            drawEdgeGlow(canvas, at, 24f * density, (if (view in copies) 0.16f else 0.28f) * strength, flat)
         }
         for (speck in specks.specks) {
             val along = speck.along * density

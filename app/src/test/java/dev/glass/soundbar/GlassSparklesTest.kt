@@ -31,7 +31,9 @@ class GlassSparklesTest {
             repeat(40) { sparkles.step(dt, true, edge, edge, 200f, 60f, confined = false) }
             val watched = sparkles.specks.filter { it in born }
             assertTrue(watched.isNotEmpty())
-            assertTrue(watched.all { kotlin.math.abs(it.along - edge) < kotlin.math.abs(born.getValue(it) - edge) })
+            val before = watched.map { kotlin.math.abs(born.getValue(it) - edge) }.average()
+            val after = watched.map { kotlin.math.abs(it.along - edge) }.average()
+            assertTrue("$before -> $after", after < before * 0.6)
         }
     }
 

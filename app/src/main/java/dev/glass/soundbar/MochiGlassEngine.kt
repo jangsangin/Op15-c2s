@@ -127,10 +127,12 @@ internal object MochiGlassEngine {
         surface: Surface, drawOwnBlur: (Canvas) -> Unit,
     ): Boolean {
         if (failed) return false
-        val backdrop = if (scope.usesCapturedScrim) {
+        // A slider over the home screen: the shade's picture is fading out from under it.
+        val overHome = scope == LiquidGlassScope.CONTROL_CENTER && GlassLightField.isCopy(host)
+        val backdrop = if (scope.usesCapturedScrim && !overHome) {
             NativeSystemUiGlass.capturedBackdrop(host, bounds, scope, scrimMatrix, scrimRect)
         } else null
-        if (backdrop == null && scope == LiquidGlassScope.CONTROL_CENTER) NativeSystemUiGlass.recoverScrimBackdrop(host)
+        if (backdrop == null && !overHome && scope == LiquidGlassScope.CONTROL_CENTER) NativeSystemUiGlass.recoverScrimBackdrop(host)
         val state = nodes.getOrPut(drawable) { Nodes() }
         if (state.host?.get() !== host) state.host = WeakReference(host)
         val shared = if (surface.materialize) materialized(shadeAmount) else 1f
@@ -139,11 +141,11 @@ internal object MochiGlassEngine {
             // The tile's own blur amount sinks to zero and then reads as full, which would flash at the end.
             // The shared picture already fades with the shade, so the optics stay constant here.
             val drawn = backdrop != null && drawGlass(state, canvas, bounds, surface.with(amount = shared), backdrop) ||
-                backdrop == null && scope.usesCapturedScrim && drawHeld(state, canvas, bounds, host)
+                backdrop == null && !overHome && scope.usesCapturedScrim && drawHeld(state, canvas, bounds, host)
             if (backdrop != null && drawn) state.lastShared = SystemClock.uptimeMillis()
             // With the shade open, a surface without its backdrop is a card in a window of its own, such as the
             // torch control growing out of its tile. Waiting would hide the whole animation.
-            if (!drawn && scope == LiquidGlassScope.CONTROL_CENTER && !NativeSystemUiGlass.isShadeBackdropShown() &&
+            if (!drawn && !overHome && scope == LiquidGlassScope.CONTROL_CENTER && !NativeSystemUiGlass.isShadeBackdropShown() &&
                 waitsForShade(state)
             ) {
                 // Keep drawing, so that a shade without a backdrop still gets its tiles.

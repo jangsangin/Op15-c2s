@@ -21,6 +21,8 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
         val size: Float, val life: Float, val phase: Float,
         /** How eagerly this one heads for the edge. They differ, which draws the stream out. */
         val haste: Float,
+        /** Where it heads for, seen from the edge. A shared goal would press them all into one line. */
+        val goal: Float,
     ) {
         var age = 0f
 
@@ -43,14 +45,14 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
     fun step(dt: Float, held: Boolean, edge: Float, previous: Float, length: Float, thickness: Float, confined: Boolean) {
         if (dt <= 0f || length <= 0f || thickness <= 0f) return
         val moved = edge - previous
-        val grip = 1f - exp(-dt / 0.16f)
+        val grip = 1f - exp(-dt / 0.09f)
         val iterator = specks.iterator()
         while (iterator.hasNext()) {
             val speck = iterator.next()
-            val distance = edge - speck.along
-            // One that has arrived goes out soon, so that no line of them collects at the edge.
-            speck.age += if (abs(distance) < 7f) dt * 3f else dt
-            val wanted = (distance * 1.5f + (if (distance < 0f) -14f else 14f)) * speck.haste
+            val distance = edge + speck.goal - speck.along
+            // One that has arrived goes out soon.
+            speck.age += if (abs(distance) < 6f) dt * 2.2f else dt
+            val wanted = distance * 2.7f * speck.haste + (if (distance < 0f) -10f else 10f)
             speck.speedAlong += (wanted - speck.speedAlong) * grip
             speck.along += speck.speedAlong * dt
             // They come from a wide wall and draw slightly together on the way.
@@ -81,12 +83,13 @@ internal class GlassSparkles(private val random: Random = Random.Default) {
             specks += Speck(
                 along = along,
                 across = across,
-                speedAlong = (edge - along) * (0.2f + random.nextFloat() * 0.6f),
+                speedAlong = (edge - along) * (0.8f + random.nextFloat() * 1.4f),
                 speedAcross = (random.nextFloat() - 0.5f) * 14f,
                 size = 0.35f + big * big * 0.7f,
                 life = 0.9f + random.nextFloat() * 1.1f,
                 phase = random.nextFloat() * 2f * PI.toFloat(),
-                haste = 0.55f + random.nextFloat() * 0.9f,
+                haste = 0.45f + random.nextFloat() * 1.1f,
+                goal = (2f + random.nextFloat() * random.nextFloat() * length * 0.42f) * (if (far) 1f else -1f),
             )
         }
     }
