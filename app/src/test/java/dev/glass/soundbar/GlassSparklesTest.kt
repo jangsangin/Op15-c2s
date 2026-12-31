@@ -11,8 +11,8 @@ class GlassSparklesTest {
 
     @Test fun settingsAreOffByDefaultAndRoundTrip() {
         val defaults = PanelSettings()
-        assertFalse(defaults.glassLightSpread || defaults.sliderSparkles)
-        val on = defaults.copy(glassLightSpread = true, sliderSparkles = true)
+        assertFalse(defaults.glassLightSpread || defaults.sliderSparkles || defaults.planeFlight)
+        val on = defaults.copy(glassLightSpread = true, sliderSparkles = true, planeFlight = true)
         assertEquals(on, PanelSettingsJson.decode(PanelSettingsJson.encode(on)).getOrThrow())
     }
 

@@ -37,7 +37,7 @@ internal object PanelSettingsJson {
         "recents_backdrop_tone", "recents_backdrop_opacity", "recents_backdrop_blur_scale",
         "glass_continuous_corners", "glass_touch_glow", "glass_press_deform", "mochi_glass_engine",
         "mochi_glass_strength", "mochi_adaptive", "mochi_tilt_light", "mochi_materialize",
-        "mochi_dark_tint", "glass_light_spread", "slider_sparkles",
+        "mochi_dark_tint", "glass_light_spread", "slider_sparkles", "plane_flight",
     )
 
     private val intKeys = setOf(
@@ -141,6 +141,7 @@ internal object PanelSettingsJson {
             "mochi_dark_tint" to settings.mochiDarkTint,
             "glass_light_spread" to settings.glassLightSpread,
             "slider_sparkles" to settings.sliderSparkles,
+            "plane_flight" to settings.planeFlight,
         )
         return buildString {
             append("{\n")

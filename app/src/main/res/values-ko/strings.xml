@@ -54,6 +54,7 @@
     <string name="switch_glass_touch_glow">터치 지점 빛 번짐</string>
     <string name="switch_glass_light_spread">누르면 주변까지 번지는 빛 (실험)</string>
     <string name="switch_slider_sparkles">슬라이더 빛과 입자 (실험)</string>
+    <string name="switch_plane_flight">비행기 모드 아이콘 날아가기 (실험)</string>
     <string name="switch_glass_press_deform">누를 때 탄성 변형</string>
     <string name="switch_mochi_glass_engine">시스템 UI와 홈 화면에 mochi 유리 사용 (실험)</string>
     <string name="slider_mochi_glass_strength">mochi 유리 효과 세기 · %1$d%%</string>

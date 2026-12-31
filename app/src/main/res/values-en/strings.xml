@@ -54,6 +54,7 @@
     <string name="switch_glass_touch_glow">Touch Glow</string>
     <string name="switch_glass_light_spread">Light Spreads to Nearby Controls (Experimental)</string>
     <string name="switch_slider_sparkles">Slider Glow and Sparkles (Experimental)</string>
+    <string name="switch_plane_flight">Airplane Mode Icon Takes Off (Experimental)</string>
     <string name="switch_glass_press_deform">Elastic Press</string>
     <string name="switch_mochi_glass_engine">Mochi Glass for System UI and Home Screen (Experimental)</string>
     <string name="slider_mochi_glass_strength">Mochi Glass Strength · %1$d%%</string>
